@@ -1,0 +1,353 @@
+# Written by the Overdrive Blender add-on: positions in Blender's z-up
+# axes, angles in degrees
+
+[camera]
+name = "Camera"
+type = "persp"
+position = [7.358891, -6.925791, 4.958309]
+front = [-0.651558, 0.61417, -0.445271]
+up = [-0.324013, 0.305421, 0.895396]
+yaw = 46.6919
+pitch = 63.5593
+fov = 39.5978
+
+[environment]
+file = "newman_lobby_4k.hdr"
+strength = 1.0
+
+[[mesh]]
+name = "ball"
+position = [0.540567, 0.388394, 0.844694]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "ball.obj"
+mtl = "ball.mtl"
+
+[[mesh]]
+name = "box"
+position = [9.5e-05, 0.929716, 1.475065]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "box.obj"
+mtl = "box.mtl"
+
+[[mesh]]
+name = "coin slot"
+position = [0.134395, -2.405536, 0.030498]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "coin slot.obj"
+mtl = "coin slot.mtl"
+
+[[mesh]]
+name = "drop target left 1"
+position = [-1.043703, 0.087853, 0.838955]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "drop target left 1.obj"
+mtl = "drop target left 1.mtl"
+
+[[mesh]]
+name = "drop target left 2"
+position = [-1.021576, 0.235972, 0.857121]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "drop target left 2.obj"
+mtl = "drop target left 2.mtl"
+
+[[mesh]]
+name = "drop target right 1"
+position = [0.784952, 0.201297, 0.850878]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "drop target right 1.obj"
+mtl = "drop target right 1.mtl"
+
+[[mesh]]
+name = "drop target right 2"
+position = [0.735145, 0.383463, 0.87005]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "drop target right 2.obj"
+mtl = "drop target right 2.mtl"
+
+[[mesh]]
+name = "drop target right 3"
+position = [0.68402, 0.565492, 0.889157]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "drop target right 3.obj"
+mtl = "drop target right 3.mtl"
+
+[[mesh]]
+name = "exit cover"
+position = [0.330974, -1.595487, 0.789]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "exit cover.obj"
+mtl = "exit cover.mtl"
+
+[[mesh]]
+name = "feet"
+position = [0.0, 0.704618, -1.688019]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "feet.obj"
+mtl = "feet.mtl"
+
+[[mesh]]
+name = "flipper"
+position = [-0.112492, -1.307489, 0.695319]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "flipper.obj"
+mtl = "flipper.mtl"
+
+[[mesh]]
+name = "flipper buttons"
+position = [3e-06, -2.003259, 0.608458]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "flipper buttons.obj"
+mtl = "flipper buttons.mtl"
+
+[[mesh]]
+name = "glass"
+position = [0.0, 0.264704, 1.418188]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "glass.obj"
+mtl = "glass.mtl"
+
+[[mesh]]
+name = "plastic"
+position = [-0.001143, 2.224688, 1.090924]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "plastic.obj"
+mtl = "plastic.mtl"
+
+[[mesh]]
+name = "plastic left"
+position = [-1.225884, 0.509127, 0.910514]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "plastic left.obj"
+mtl = "plastic left.mtl"
+
+[[mesh]]
+name = "plastic pop bumper zone"
+position = [-0.130267, 1.508661, 1.014056]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "plastic pop bumper zone.obj"
+mtl = "plastic pop bumper zone.mtl"
+
+[[mesh]]
+name = "plastic rocket"
+position = [0.881983, 0.731424, 0.940312]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "plastic rocket.obj"
+mtl = "plastic rocket.mtl"
+
+[[mesh]]
+name = "playfield"
+position = [-0.004135, 0.325044, 0.761408]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "playfield.obj"
+mtl = "playfield.mtl"
+
+[[mesh]]
+name = "playfield sides"
+position = [0.314462, -0.87534, 0.735909]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "playfield sides.obj"
+mtl = "playfield sides.mtl"
+
+[[mesh]]
+name = "plunger panel"
+position = [1.179262, -2.445095, 0.56439]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "plunger panel.obj"
+mtl = "plunger panel.mtl"
+
+[[mesh]]
+name = "launcher"
+position = [1.180941, -2.204322, 0.598622]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "launcher.obj"
+mtl = "launcher.mtl"
+
+[[mesh]]
+name = "pop bumper"
+position = [-0.112499, 0.983226, 0.948293]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "pop bumper.obj"
+mtl = "pop bumper.mtl"
+
+[[mesh]]
+name = "pop bumper guard"
+position = [-0.115224, 0.709077, 0.925747]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "pop bumper guard.obj"
+mtl = "pop bumper guard.mtl"
+
+[[mesh]]
+name = "pop bumper left"
+position = [0.277293, 1.526956, 1.006391]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "pop bumper left.obj"
+mtl = "pop bumper left.mtl"
+
+[[mesh]]
+name = "pop bumper right"
+position = [-0.522706, 1.526956, 1.006391]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "pop bumper right.obj"
+mtl = "pop bumper right.mtl"
+
+[[mesh]]
+name = "score board"
+position = [0.0, 2.890619, 2.047669]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "score board.obj"
+mtl = "score board.mtl"
+
+[[mesh]]
+name = "separator left"
+position = [-0.2625, 2.225818, 1.086727]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "separator left.obj"
+mtl = "separator left.mtl"
+
+[[mesh]]
+name = "separator right"
+position = [0.0375, 2.225818, 1.086727]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "separator right.obj"
+mtl = "separator right.mtl"
+
+[[mesh]]
+name = "shoulder"
+position = [-0.113475, -0.974842, 0.75036]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "shoulder.obj"
+mtl = "shoulder.mtl"
+
+[[mesh]]
+name = "slingshot"
+position = [-0.112511, -0.603338, 0.782065]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "slingshot.obj"
+mtl = "slingshot.mtl"
+
+[[mesh]]
+name = "spinner"
+position = [-1.089589, 0.744397, 0.956213]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "spinner.obj"
+mtl = "spinner.mtl"
+
+[[mesh]]
+name = "plate"
+position = [-1.075122, 0.739314, 0.965184]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "plate.obj"
+mtl = "plate.mtl"
+
+[[mesh]]
+name = "start button"
+position = [-1.116849, -2.379555, 0.505643]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "start button.obj"
+mtl = "start button.mtl"
+
+[[mesh]]
+name = "switch center pop bumper zone"
+position = [-0.112505, 2.237277, 0.977884]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "switch center pop bumper zone.obj"
+mtl = "switch center pop bumper zone.mtl"
+
+[[mesh]]
+name = "switch left pop bumper zone"
+position = [-0.43539, 2.187546, 0.972658]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "switch left pop bumper zone.obj"
+mtl = "switch left pop bumper zone.mtl"
+
+[[mesh]]
+name = "switch out"
+position = [-0.111375, -0.498216, 0.690373]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "switch out.obj"
+mtl = "switch out.mtl"
+
+[[mesh]]
+name = "switch plunger"
+position = [0.51275, 2.435783, 0.998748]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "switch plunger.obj"
+mtl = "switch plunger.mtl"
+
+[[mesh]]
+name = "switch right pop bumper zone"
+position = [0.207543, 2.187547, 0.972658]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "switch right pop bumper zone.obj"
+mtl = "switch right pop bumper zone.mtl"
+
+[[mesh]]
+name = "switch rocket"
+position = [0.962495, 0.647349, 0.798194]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "switch rocket.obj"
+mtl = "switch rocket.mtl"
+
+[[mesh]]
+name = "switch slingshot"
+position = [-0.112562, -0.490899, 0.685593]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "switch slingshot.obj"
+mtl = "switch slingshot.mtl"
+
+[[mesh]]
+name = "Cube"
+position = [0.0, 0.0, -5.312316]
+rotation = [0.0, 0.0, 0.0]
+scale = [1.0, 1.0, 1.0]
+obj = "Cube.obj"
+mtl = "Cube.mtl"
+
+[[light]]
+name = "Light"
+type = "sun"
+position = [4.076245, 1.005454, 5.903862]
+direction = [-0.554439, 0.247172, -0.794672]
+color = [1.0, 1.0, 1.0]
+diffuse = 1.0
+intensity = 5.0

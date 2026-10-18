@@ -219,11 +219,11 @@ func (entry MeshToml) toMesh(sceneDir string) (Mesh, error) {
 	if err != nil {
 		return Mesh{}, err
 	}
-	materials, err := parseMTL(filepath.Join(sceneDir, "meshes", entry.mtlPath()), sceneDir)
+	byName, err := parseMTL(filepath.Join(sceneDir, "meshes", entry.mtlPath()), sceneDir)
 	if err != nil {
 		return Mesh{}, err
 	}
-	return entry.assemble(obj, materials), nil
+	return entry.assemble(obj, byName), nil
 }
 
 // The MTL a mesh names, falling back to the .obj basename because an OBJ names
@@ -244,6 +244,11 @@ func f32(fields []string, i int) float32 {
 	return float32(value)
 }
 
+// Everything after a line's keyword, as a name may hold spaces
+func restOf(fields []string) string {
+	return strings.Join(fields[1:], " ")
+}
+
 // Fields 1 to 3 of a line as a vector, the form every OBJ and MTL triple takes
 func vec3(fields []string) mgl32.Vec3 {
 	return mgl32.Vec3{f32(fields, 1), f32(fields, 2), f32(fields, 3)}
@@ -255,6 +260,8 @@ type objData struct {
 	normalCoords  []mgl32.Vec3
 	textureCoords []mgl32.Vec2
 	faces         [][]uint32
+	// The usemtl name of each face group, "" for faces before the first one
+	groupMaterials []string
 }
 
 // Reads an OBJ file's vertex streams and face groups
@@ -267,6 +274,7 @@ func parseOBJ(path string) (objData, error) {
 
 	var obj objData
 	var face []uint32
+	var current string
 
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
@@ -285,8 +293,10 @@ func parseOBJ(path string) (objData, error) {
 			// A new material closes the group before it, one index list each
 			if len(face) > 0 {
 				obj.faces = append(obj.faces, face)
+				obj.groupMaterials = append(obj.groupMaterials, current)
 				face = nil
 			}
+			current = restOf(fields)
 		case "f":
 			face = append(face, triangleIndices(fields)...)
 		}
@@ -297,6 +307,7 @@ func parseOBJ(path string) (objData, error) {
 		return objData{}, fmt.Errorf("read OBJ: %w", err)
 	}
 	obj.faces = append(obj.faces, face)
+	obj.groupMaterials = append(obj.groupMaterials, current)
 	return obj, nil
 }
 
@@ -322,16 +333,19 @@ func triangleIndices(fields []string) []uint32 {
 	return idx
 }
 
-// Reads an MTL file's material definitions, in the order the OBJ's groups use them
-func parseMTL(path string, sceneDir string) ([]Material, error) {
+// Reads an MTL file's material definitions by name
+//
+// By name because Blender writes them sorted, not in the order the OBJ uses them
+func parseMTL(path string, sceneDir string) (map[string]Material, error) {
 	file, err := os.Open(path)
 	if err != nil {
 		return nil, fmt.Errorf("open MTL: %w", err)
 	}
 	defer file.Close()
 
-	var materials []Material
+	materials := map[string]Material{}
 	material := newMaterial()
+	var name string
 
 	scanner := bufio.NewScanner(file)
 	for scanner.Scan() {
@@ -342,8 +356,10 @@ func parseMTL(path string, sceneDir string) ([]Material, error) {
 		}
 		switch fields[0] {
 		case "newmtl":
-			materials = append(materials, material)
-			material = newMaterial()
+			if name != "" {
+				materials[name] = material
+			}
+			material, name = newMaterial(), restOf(fields)
 		case "Kd":
 			material.Diffuse = vec3(fields)
 		case "d":
@@ -371,9 +387,11 @@ func parseMTL(path string, sceneDir string) ([]Material, error) {
 	if err := scanner.Err(); err != nil {
 		return nil, fmt.Errorf("read MTL: %w", err)
 	}
-	// Drop the empty material the loop opened with, and close the last one
-	materials = append(materials, material)
-	return materials[1:], nil
+	// Close the last one; an empty name is the lines before any newmtl
+	if name != "" {
+		materials[name] = material
+	}
+	return materials, nil
 }
 
 // Builds the mesh from the two parsed halves and the entry's own fields
@@ -381,7 +399,17 @@ func parseMTL(path string, sceneDir string) ([]Material, error) {
 // Blender's (x, y, z) is the engine's (x, z, -y), as the OBJ exporter writes
 // it: positions map that way, scales by swapping y and z, and each Euler angle
 // turns about its axis mapped the same way
-func (entry MeshToml) assemble(obj objData, materials []Material) Mesh {
+func (entry MeshToml) assemble(obj objData, byName map[string]Material) Mesh {
+	// One material per face group, so Materials[i] is group i's; a name the
+	// MTL lacks, or faces before any usemtl, get the default
+	materials := make([]Material, len(obj.faces))
+	for i, name := range obj.groupMaterials {
+		if material, ok := byName[name]; ok {
+			materials[i] = material
+		} else {
+			materials[i] = newMaterial()
+		}
+	}
 	scale := entry.Scale
 	if scale == (mgl32.Vec3{}) {
 		scale = mgl32.Vec3{1, 1, 1}
