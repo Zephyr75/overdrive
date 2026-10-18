@@ -339,7 +339,7 @@ mtl = "switch slingshot.mtl"
 name = "Cube"
 position = [0.0, 0.0, -5.312316]
 rotation = [0.0, 0.0, 0.0]
-scale = [1.0, 1.0, 1.0]
+scale = [10.0, 10.0, 1.0]
 obj = "Cube.obj"
 mtl = "Cube.mtl"
 

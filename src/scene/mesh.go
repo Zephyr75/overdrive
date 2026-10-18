@@ -363,7 +363,7 @@ func parseMTL(path string, sceneDir string) (map[string]Material, error) {
 		case "Kd":
 			material.Diffuse = vec3(fields)
 		case "d":
-			material.Alpha = f32(fields, 1)
+			material.Alpha = 10 * f32(fields, 1)
 		case "Pm": // MTL PBR extension: metalness
 			material.Metallic = f32(fields, 1)
 		case "Pr": // MTL PBR extension: roughness
