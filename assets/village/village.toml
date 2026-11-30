@@ -1,11 +1,12 @@
 # Written by make_village.py: positions in Blender's z-up axes, as the
-# Blender add-on writes them. Three copies of one destructible house.
+# Blender add-on writes them. Two streets of destructible houses, two to five
+# storeys tall, so pieces fall far enough to break.
 
 [camera]
 name = "Camera"
 type = "persp"
-position = [3.0, -21.0, 7.5]
-front = [-0.12, 0.95, -0.29]
+position = [0.0, -30.0, 28.0]
+front = [0.0, 0.82, -0.57]
 up = [0.0, 0.0, 1.0]
 fov = 50.0
 
@@ -19,26 +20,114 @@ castsShadow = false
 
 [[mesh]]
 name = "House1"
-position = [-6.5, 0.0, 0.0]
+position = [-19.5, 0.0, 0.0]
 rotation = [0.0, 0.0, 0.0]
-obj = "House.obj"
-mtl = "House.mtl"
+obj = "House2.obj"
+mtl = "House2.mtl"
 destructible = true
 
 [[mesh]]
 name = "House2"
-position = [0.0, 0.0, 0.0]
+position = [-13.0, 0.0, 0.0]
 rotation = [0.0, 0.0, 0.0]
-obj = "House.obj"
-mtl = "House.mtl"
+obj = "House3.obj"
+mtl = "House3.mtl"
 destructible = true
 
 [[mesh]]
 name = "House3"
+position = [-6.5, 0.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+obj = "House5.obj"
+mtl = "House5.mtl"
+destructible = true
+
+[[mesh]]
+name = "House4"
+position = [0.0, 0.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+obj = "House2.obj"
+mtl = "House2.mtl"
+destructible = true
+
+[[mesh]]
+name = "House5"
 position = [6.5, 0.0, 0.0]
 rotation = [0.0, 0.0, 0.0]
-obj = "House.obj"
-mtl = "House.mtl"
+obj = "House4.obj"
+mtl = "House4.mtl"
+destructible = true
+
+[[mesh]]
+name = "House6"
+position = [13.0, 0.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+obj = "House3.obj"
+mtl = "House3.mtl"
+destructible = true
+
+[[mesh]]
+name = "House7"
+position = [19.5, 0.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+obj = "House2.obj"
+mtl = "House2.mtl"
+destructible = true
+
+[[mesh]]
+name = "House8"
+position = [-19.5, 11.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+obj = "House3.obj"
+mtl = "House3.mtl"
+destructible = true
+
+[[mesh]]
+name = "House9"
+position = [-13.0, 11.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+obj = "House4.obj"
+mtl = "House4.mtl"
+destructible = true
+
+[[mesh]]
+name = "House10"
+position = [-6.5, 11.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+obj = "House2.obj"
+mtl = "House2.mtl"
+destructible = true
+
+[[mesh]]
+name = "House11"
+position = [0.0, 11.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+obj = "House5.obj"
+mtl = "House5.mtl"
+destructible = true
+
+[[mesh]]
+name = "House12"
+position = [6.5, 11.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+obj = "House3.obj"
+mtl = "House3.mtl"
+destructible = true
+
+[[mesh]]
+name = "House13"
+position = [13.0, 11.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+obj = "House2.obj"
+mtl = "House2.mtl"
+destructible = true
+
+[[mesh]]
+name = "House14"
+position = [19.5, 11.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+obj = "House4.obj"
+mtl = "House4.mtl"
 destructible = true
 
 # The speed, in metres per second, a piece must lose in one impact to break

@@ -1,0 +1,24 @@
+newmtl stone
+Kd 0.420 0.420 0.450
+Pr 0.900
+Pm 0.0
+d 1.0
+
+newmtl plaster
+Kd 0.860 0.800 0.680
+Pr 0.850
+Pm 0.0
+d 1.0
+
+newmtl wood
+Kd 0.400 0.240 0.120
+Pr 0.700
+Pm 0.0
+d 1.0
+
+newmtl roof
+Kd 0.450 0.130 0.090
+Pr 0.750
+Pm 0.0
+d 1.0
+

@@ -65,20 +65,23 @@ func (structure *Structure) breakOnImpact(sc *scene.Scene, ids []int, poses []po
 		if limit <= 0 || speed < limit || piece.Volume < minFractureVolume || broken == maxBreaksPerStep {
 			continue
 		}
-		broken++
-		structure.shatterAt(sc, piece, impactPoint(piece, change), speed/limit)
+		if structure.shatterAt(sc, piece, impactPoint(piece, change), speed/limit) {
+			broken++
+			structure.ImpactBreaks++
+		}
 	}
 }
 
 // Breaks a loose piece into fragments crowded around point, a world position
-// on its surface; severity is how many times its break speed the impact was
-func (structure *Structure) shatterAt(sc *scene.Scene, piece *Piece, point mgl32.Vec3, severity float32) {
+// on its surface; severity is how many times its break speed the impact was.
+// False when the seeds made a single cell, which leaves the piece whole
+func (structure *Structure) shatterAt(sc *scene.Scene, piece *Piece, point mgl32.Vec3, severity float32) bool {
 	velocity, spin := structure.bodies.velocity(piece.ID)
 	// Just over the break speed gives the fewest fragments, twice it the most
 	seeds := piece.seedsToward(point, min(1, severity-1), impactPull)
 	cells := piece.Shape.Fracture(seeds)
 	if len(cells) < 2 {
-		return
+		return false
 	}
 	for _, fragment := range structure.replace(sc, piece, cells) {
 		away := fragment.Mesh.Position.Sub(point)
@@ -87,6 +90,7 @@ func (structure *Structure) shatterAt(sc *scene.Scene, piece *Piece, point mgl32
 		}
 		structure.launch(fragment, velocity.Add(away), spin)
 	}
+	return true
 }
 
 // Where a piece most likely touched what it hit: its outermost corners against

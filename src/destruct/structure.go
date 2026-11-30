@@ -64,6 +64,8 @@ type Structure struct {
 	nextID  int
 	// Problems found at load, one line each, for the caller to print
 	Warnings []string
+	// How many pieces have shattered on hitting something, for the HUD
+	ImpactBreaks int
 	// The scene's break speed per material name
 	breakSpeed map[string]float32
 

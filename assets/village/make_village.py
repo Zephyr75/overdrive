@@ -91,7 +91,8 @@ def cross(a, b):
     return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 
 
-def house():
+def house(storeys):
+    """A house of the given number of storeys, written as House<storeys>.obj."""
     obj = Obj()
     W, D = 2.5, 2.0  # half width (x) and half depth (z)
     T = 0.2  # wall thickness
@@ -136,12 +137,14 @@ def house():
         obj.box((W - T, floor, -D + T), (W, top, D - T), "plaster")  # right, plain
         return top
 
-    # Two storeys, each on a wooden slab over the walls below, and the roof on top
-    first = storey(base, "door", "window", "window")
-    obj.box((-W, first, -D), (W, first + slab, D), "wood")
-    second = storey(first + slab, "window", "window", None)
-    obj.box((-W, second, -D), (W, second + slab, D), "wood")
-    ceiling, ridge = second + slab, second + slab + 1.45
+    # Storeys stacked on wooden slabs, a door on the ground floor and windows
+    # above, and the roof on top
+    floor = base
+    for level in range(storeys):
+        top = storey(floor, "door" if level == 0 else "window", "window", "window" if level % 2 == 0 else None)
+        obj.box((-W, top, -D), (W, top + slab, D), "wood")
+        floor = top + slab
+    ceiling, ridge = floor, floor + 1.45
     obj.prism([(ceiling, D), (ceiling, 0.0), (ridge, 0.0)], -W, W, "roof")
     obj.prism([(ceiling, 0.0), (ceiling, -D), (ridge, 0.0)], -W, W, "roof")
 
@@ -154,7 +157,7 @@ def house():
         obj.box((x, base, z), (x + 0.06, base + 0.42, z + 0.06), "wood")
     obj.box((0.8, base + 0.42, -0.4), (1.26, base + 0.47, 0.06), "wood")
     obj.box((1.2, base + 0.47, -0.4), (1.26, base + 1.0, 0.06), "wood")
-    obj.write("House")
+    obj.write("House%d" % storeys)
 
 
 def ground():
@@ -164,13 +167,14 @@ def ground():
 
 
 SCENE = """# Written by make_village.py: positions in Blender's z-up axes, as the
-# Blender add-on writes them. Three copies of one destructible house.
+# Blender add-on writes them. Two streets of destructible houses, two to five
+# storeys tall, so pieces fall far enough to break.
 
 [camera]
 name = "Camera"
 type = "persp"
-position = [3.0, -21.0, 7.5]
-front = [-0.12, 0.95, -0.29]
+position = [0.0, -30.0, 28.0]
+front = [0.0, 0.82, -0.57]
 up = [0.0, 0.0, 1.0]
 fov = 50.0
 
@@ -202,17 +206,29 @@ intensity = 1.0
 HOUSE = """
 [[mesh]]
 name = "House%d"
-position = [%.1f, 0.0, 0.0]
+position = [%.1f, %.1f, 0.0]
 rotation = [0.0, 0.0, 0.0]
-obj = "House.obj"
-mtl = "House.mtl"
+obj = "House%d.obj"
+mtl = "House%d.mtl"
 destructible = true
 """
 
+# Storeys of each house along the two streets, from left to right, the front
+# street first; House1, the first, is the two-storey house the tests use
+STREETS = [
+    (0.0, [2, 3, 5, 2, 4, 3, 2]),
+    (11.0, [3, 4, 2, 5, 3, 2, 4]),
+]
+
 if __name__ == "__main__":
-    house()
     ground()
-    houses = "".join(HOUSE % (i + 1, x) for i, x in enumerate([-6.5, 0.0, 6.5]))
+    for storeys in sorted({n for _, row in STREETS for n in row}):
+        house(storeys)
+    houses, n = "", 0
+    for y, row in STREETS:
+        for i, storeys in enumerate(row):
+            n += 1
+            houses += HOUSE % (n, (i - 3) * 6.5, y, storeys, storeys)
     with open(os.path.join(HERE, "village.toml"), "w") as f:
         f.write(SCENE % houses)
     print("wrote", os.path.join(HERE, "village.toml"))

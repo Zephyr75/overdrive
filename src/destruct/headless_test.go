@@ -145,39 +145,41 @@ func TestBladeDropsAndMendRestores(t *testing.T) {
 	}
 }
 
-// A fireball against the middle house's front wall breaks the pieces it reaches
+// A fireball bursting inside a house's front wall breaks the pieces it reaches
 // into fragments that keep all their volume, throws them clear, and mend
 // rebuilds the house from them
 func TestFireballBreaksAndMendRebuilds(t *testing.T) {
 	level, structures := shatteredVillage(t)
-	middle := structures[1]
+	// House1, the two-storey house, whatever the rest of the city is
+	house := structures[0]
 	volume := func() (total float64) {
-		for _, piece := range middle.Pieces {
+		for _, piece := range house.Pieces {
 			total += piece.Volume
 		}
 		return total
 	}
-	before, count := volume(), len(middle.Pieces)
-	// The middle house's front wall, at the door's height
-	centre := middle.Source.ToWorld(mgl32.Vec3{1.0, 1.4, 2.0})
-	hit := middle.Explode(level, centre, 2.2)
+	before, count := volume(), len(house.Pieces)
+	// A metre inside the front wall, at the door's height, where the sandbox
+	// bursts a fireball that hits it
+	centre := house.Source.ToWorld(mgl32.Vec3{1.0, 1.4, 1.0})
+	hit := house.Explode(level, centre, 2.2)
 	if hit == 0 {
 		t.Fatal("the blast reached nothing")
 	}
-	if len(middle.Pieces) <= count {
-		t.Errorf("%d pieces after the blast, %d before: nothing broke", len(middle.Pieces), count)
+	if len(house.Pieces) <= count {
+		t.Errorf("%d pieces after the blast, %d before: nothing broke", len(house.Pieces), count)
 	}
 	if after := volume(); math.Abs(after-before) > 1e-6*before {
 		t.Errorf("volume %v after the blast, %v before", after, before)
 	}
 	start := map[*Piece]mgl32.Vec3{}
-	for _, piece := range middle.Pieces {
+	for _, piece := range house.Pieces {
 		if piece.detached {
 			start[piece] = piece.Mesh.Position
 		}
 	}
 	for range 60 {
-		middle.Update(level, 1.0/60)
+		house.Update(level, 1.0/60)
 	}
 	// Thrown at least half a metre in a second, which a fragment pinned in place is not
 	flew := 0
@@ -186,15 +188,15 @@ func TestFireballBreaksAndMendRebuilds(t *testing.T) {
 			flew++
 		}
 	}
-	t.Logf("%s: %d pieces hit, %d pieces now, %d of %d loose ones thrown over half a metre", middle.Physics(), hit, len(middle.Pieces), flew, len(start))
+	t.Logf("%s: %d pieces hit, %d pieces now, %d of %d loose ones thrown over half a metre", house.Physics(), hit, len(house.Pieces), flew, len(start))
 	if flew < len(start)/4 {
 		t.Errorf("only %d of %d loose pieces moved half a metre in a second", flew, len(start))
 	}
-	middle.Mend()
+	house.Mend()
 	for range 120 {
-		middle.Update(level, 1.0/60)
+		house.Update(level, 1.0/60)
 	}
-	if standing, fallen := middle.Counts(); fallen != 0 || standing != count {
+	if standing, fallen := house.Counts(); fallen != 0 || standing != count {
 		t.Errorf("after mend: %d standing, %d fallen, want %d and 0", standing, fallen, count)
 	}
 }

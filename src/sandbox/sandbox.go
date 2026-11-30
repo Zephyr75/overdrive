@@ -44,15 +44,16 @@ type Event struct {
 	Label    string
 }
 
-// Slices the tops off the two outer houses on slopes too steep to hold, so they
-// slide off and fall far enough to break, brings down the middle house, blows
-// its rubble apart and mends them all, for recordings
+// Slices the tops off the two five-storey towers and a four-storey house on
+// slopes too steep to hold, blows the top off a house in the back street and
+// mends the city, for recordings: every one of them drops pieces from high
+// enough to shatter where they land
 var DemoTimeline = []Event{
-	{Seconds: 1.0, Spell: Blade, From: mgl32.Vec2{0.18, 0.5}, To: mgl32.Vec2{0.62, -0.05}, Label: "blade: the right house's top"},
-	{Seconds: 2.5, Spell: Blade, From: mgl32.Vec2{-0.2, 0.5}, To: mgl32.Vec2{-0.64, -0.05}, Label: "blade: the left house's top"},
-	{Seconds: 5.0, Spell: Blade, From: mgl32.Vec2{-0.3, -0.02}, To: mgl32.Vec2{0.15, -0.02}, Label: "blade: the middle house's ground floor"},
-	{Seconds: 8.5, Spell: Fireball, From: mgl32.Vec2{-0.08, -0.1}, Label: "fireball: into the rubble"},
-	{Seconds: 12.5, Spell: Mend, Label: "mend"},
+	{Seconds: 1.0, Spell: Blade, From: mgl32.Vec2{-0.36, 0.22}, To: mgl32.Vec2{-0.12, -0.1}, Label: "blade: the front tower's top"},
+	{Seconds: 3.0, Spell: Blade, From: mgl32.Vec2{0.09, 0.55}, To: mgl32.Vec2{-0.08, 0.29}, Label: "blade: the back tower's top"},
+	{Seconds: 5.5, Spell: Blade, From: mgl32.Vec2{0.13, 0.05}, To: mgl32.Vec2{0.31, -0.24}, Label: "blade: a four-storey house's top"},
+	{Seconds: 8.5, Spell: Fireball, From: mgl32.Vec2{-0.4, 0.32}, Label: "fireball: a back-street house's top"},
+	{Seconds: 13.0, Spell: Mend, Label: "mend"},
 }
 
 // The demo's state, which the HUD reads
@@ -166,6 +167,14 @@ func (village *Village) play(game *gameobject.Game, event Event) {
 		}
 		village.Status = fmt.Sprintf("%s: %d pieces blown apart", event.Label, hit)
 	}
+}
+
+// Pieces that shattered on hitting something, across every structure
+func (village *Village) ImpactBreaks() (breaks int) {
+	for _, structure := range village.Structures {
+		breaks += structure.ImpactBreaks
+	}
+	return breaks
 }
 
 // Pieces standing and fallen across every structure

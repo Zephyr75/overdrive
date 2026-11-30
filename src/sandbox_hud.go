@@ -26,8 +26,8 @@ func sandboxHUD(village *sandbox.Village, scripted bool) func(app core.App) ui.U
 			Properties: ui.Properties{Padding: ui.SpacingEqual(ui.ScalePixel, 24)},
 			Style:      ui.Style{Color: clear},
 			Children: []ui.UIElement{
-				row(16, panel(30, text(fmt.Sprintf("DESTRUCTION SANDBOX\n%s\n%d standing   %d fallen   %s",
-					village.Status, standing, fallen, physics), 16, white)), space(70)),
+				row(16, panel(30, text(fmt.Sprintf("DESTRUCTION SANDBOX\n%s\n%d standing   %d fallen   %d broke on impact   %s",
+					village.Status, standing, fallen, village.ImpactBreaks(), physics), 16, white)), space(70)),
 				ui.Container{Properties: rel(100, 70), Style: ui.Style{Color: clear}},
 				row(14, panel(30, text(keys, 16, muted)), space(70)),
 			},

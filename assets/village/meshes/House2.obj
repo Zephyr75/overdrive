@@ -1,6 +1,6 @@
 # Written by make_village.py
-mtllib House.mtl
-o House
+mtllib House2.mtl
+o House2
 v -2.500000 0.000000 -2.000000
 v 2.500000 0.000000 -2.000000
 v -2.500000 0.200000 -2.000000
