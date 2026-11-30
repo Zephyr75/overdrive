@@ -134,7 +134,7 @@ So every fragment is convex and comes from the same clipper as a blade. The test
 
 ## 6. Breaking on impact (`destruct/impact.go`)
 
-Houses are modelled with as few pieces as convexity allows: a plain wall is one box, a wall with an opening the 3 or 4 boxes around it, the foundation and each floor one slab and the roof two prisms. The village's houses have two storeys, 38 pieces each, so a cut through the upper one drops it far enough to break. The detail comes at runtime: a loose piece that **runs into something faster than its material's break speed** shatters, from the point that hit.
+Houses are modelled with as few pieces as convexity allows: a plain wall is one box, a wall with an opening the 3 or 4 boxes around it, the foundation and each floor one slab and the roof two prisms. The scene is a city of fourteen houses of two to five storeys along two streets (741 pieces; a two-storey house is 38), so what a spell frees falls far enough to break. Its `configs/city.toml` widens the sun's shadow box (`sunHalfExtent` 55 m, `farPlane` 150 m): the box is centred on the camera, and the default 10 m box would leave most of the city unshadowed. The detail comes at runtime: a loose piece that **runs into something faster than its material's break speed** shatters, from the point that hit.
 
 **The break speed** is per material name, in m/s, in the scene file, so it belongs to the assets:
 
@@ -180,6 +180,8 @@ A material missing from the table never breaks. A drop from height h hits at √
 - A wall dropped from 3 m breaks, and its fragments hold exactly its volume.
 - Dropped from 0.5 m, the case the first version got wrong, it stays whole.
 
+The HUD counts pieces that broke on impact (`Structure.ImpactBreaks`). In the `-demo` timeline, a headless run on Jolt shatters 19 pieces on impact, 13 of them on the ground. Each stroke is aimed by projecting two points of a building's front onto the screen, and steep enough that what it frees slides off; a level stroke frees the top of a house but leaves it resting on its cut.
+
 A sweep of drop heights on Jolt, run while writing this, gave 1 piece up to 3.8 m/s, then 2, 3, 4 and 7 pieces at 4.2, 4.6, 5.8 and 7.9 m/s.
 
 **A test-only trap found on the way:** Jolt has one world per process, so every test that built a village added another one to the same world. A wall dropped in one test landed on the debris of the last, which made the first sweep look random. `resetPhysics` (a no-op for the placeholder) now starts Jolt afresh, and `shatteredVillage` calls it.
@@ -223,8 +225,8 @@ Pinball renders **pixel-identical** to before all of these, checked by diffing `
 
 ```sh
 cd src
-go run . -scene village/village.toml          # placeholder physics; B blade, F fireball, M mend
-./build_jolt.sh && go run -tags jolt . -scene village/village.toml -demo   # the scripted demo on Jolt
+go run . -config city.toml -scene village/village.toml          # placeholder physics; B blade, F fireball, M mend
+./build_jolt.sh && go run -tags jolt . -config city.toml -scene village/village.toml -demo   # the scripted demo on Jolt
 go test ./convex ./destruct                   # 22 tests, no GPU
 go test -tags jolt -v ./jolt ./destruct       # the same on Jolt, plus the 2,000-box timing
 ```

@@ -54,12 +54,12 @@ go run . -config configs/low.toml        # the low quality tier: 2048 atlas, no
 go run . -scene stress.toml              # 64 lights (MaxLights), all casting: the allocator scene
 go run . -screenshot out.png             # write one PNG of frame 90, then quit
 
-go run . -scene village/village.toml          # the destruction sandbox: B blade, F fireball, M mend
-go run . -scene village/village.toml -demo    # the scripted cuts, fireball and mend
+go run . -config city.toml -scene village/village.toml          # the destruction city: B blade, F fireball, M mend
+go run . -config city.toml -scene village/village.toml -demo    # the scripted cuts, fireball and mend
 go run . -record frames/ -frames 600          # frames 0-599 as PNGs, for a video
 
 ./build_jolt.sh                               # once: Jolt + joltc, static, into jolt/lib (git-ignored)
-go run -tags jolt . -scene village/village.toml -demo   # the sandbox on Jolt rather than the placeholder
+go run -tags jolt . -config city.toml -scene village/village.toml -demo   # on Jolt rather than the placeholder
 
 go vet ./...         # two known unsafe.Pointer reports, see below
 go test ./...        # convex and destruct: pure CPU, no GPU
