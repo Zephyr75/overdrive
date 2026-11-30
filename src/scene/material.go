@@ -7,6 +7,8 @@ import (
 )
 
 type Material struct {
+	// The MTL's newmtl name, which the destruct package reads as wood, stone or plaster
+	Name string
 	// MTL d, multiplied into the alpha map: a fragment is opaque from
 	// OpaqueAlpha, blended below it and absent at 0
 	Alpha   float32

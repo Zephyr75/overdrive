@@ -308,7 +308,7 @@ func (scene *Scene) RenderTransparent(frame renderer.Frame, pass renderer.Pass, 
 		}
 		distance := mesh.boundsCenter.Sub(scene.Cam.Pos).LenSqr()
 		for group := range mesh.indexGroups {
-			if mesh.Materials[group].translucentPart() {
+			if mesh.Materials[group].translucentPart() && len(mesh.indexGroups[group]) > 0 {
 				draws = append(draws, blended{mesh, group, distance})
 			}
 		}
