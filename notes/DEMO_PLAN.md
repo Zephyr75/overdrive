@@ -78,6 +78,21 @@ From step 4 on, each step ends with a measurement on one stress scene: a blade t
 7. **Fireball, telekinesis, gust.**
 8. **Mend**, including recreating faded pieces.
 
+## Progress
+
+As of 2026-11-30; `DESTRUCTION.md` walks through the code.
+
+| Step | State |
+| --- | --- |
+| 1. Jolt in Go, proven on pinball | **Half done.** `build_jolt.sh`, the `jolt` package and its batched `bridge.c` work, behind `-tags jolt`. 2,000 boxes settle, at 9.6 ms a step on a 4-core cloud container. Pinball is **not** ported and the Verlet world is still there. |
+| 2. Plane clipper | **Done.** `convex/`: clip, caps, exact mass properties, hulls, with 15 unit tests. Solid materials are a flat inside colour per material name for now. |
+| 3. Draw batching and debris shadows | **Not started.** |
+| 4. Houses and support | **Done.** The exporter writes a `destructible` custom property as `destructible = true` (`xml_export.py`, **not yet tried in Blender**: there is none in the cloud container). The engine reads `destructible = true`, splits loose parts, hulls them, warns about non-convex parts and inward faces, links and anchors them. `assets/village/make_village.py` writes a test village in the agreed format. |
+| 5. Blade across houses | **Done** for keys and a scripted timeline (wedge test, cut across the whole width, support flood-fill, push along the stroke). The clip queue and mouse-drawn strokes in the hotbar are not done. |
+| 6. Particles | **Not started.** |
+| 7. Fireball, telekinesis, gust | **Fireball done** (Voronoi fracture as plane cuts, radial throw). Telekinesis and gust not started. |
+| 8. Mend | **Done**, including rebuilding pieces that were cut or broken. |
+
 ## Starting budgets
 
 | Item | Budget | When exceeded |

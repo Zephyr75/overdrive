@@ -181,6 +181,11 @@ class OverdriveWriter:
         # engine defaulting to true, so existing scenes keep meaning what they did
         if not mesh.visible_shadow:
             entry["castsShadow"] = False
+        # A custom property (Object Properties > Custom Properties): the engine
+        # splits the mesh's loose parts into pieces that spells cut and knock
+        # down, so each loose part must be convex. Written only when set
+        if mesh.get("destructible"):
+            entry["destructible"] = True
         self.data['mesh'].append(entry)
 
         for ob in viewport_selection:

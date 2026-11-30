@@ -24,6 +24,8 @@ Each of these renders or simulates something wrong with nothing logged, which is
 - [x] **Driven fixed bodies push** (`physics/verlet.go` `Fixed`): set `Pos` before a step and the distance moved is the speed it hits with, the collision worked out relative to it; `World.Step` zeroes it afterwards. `Teleport` still moves one without speed. The world now also places a fixed body's mesh when it moves (`Verlet.attach` keeps the centre-to-pivot offset)
 - [x] Swapchain-acquire write-after-read under `validate_sync`: the guessed cause was right. A just-acquired image is now `useAcquired` (`vulkan/barrier.go`), whose stage is the one the acquire semaphore is waited at. 10 reports a run → 0
 - [-] **Phase 1b and the ceiling**: not a bug. Phase 1 already gives each light the largest free pool within its ceiling and free counts only fall, so a capped phase 1b could never do anything: exceeding the ceiling with leftovers is its whole job. `FEATURES.md` now says so
+- [ ] **`parseMTL` reads `d` as ten times its value** (`scene/mesh.go`, `material.Alpha = 10 * f32(fields, 1)`): any `d` from 0.1 up comes out opaque, so a translucent material exported from Blender is drawn solid. Found on 2026-11-30 while checking the village's materials, left as it is in case it is a deliberate experiment
+- [x] **An empty face group repainted its whole mesh**: `CreateMesh` with no indices draws every vertex in the buffer, so an empty `usemtl` group drew the mesh again in its own material. Empty groups now get no mesh and no draw (`Mesh.uploadGeometry`, `Mesh.draw`); pinball pixel-identical
 - [x] `useColorAttachment` declares read as well as write access, as `useDepthAttachment` does: a loaded or blended attachment reads. Pixel-identical, and no validation report
 
 ### 2. Transforms and Blender export
@@ -37,7 +39,7 @@ The OBJ is in local space and the scene file carries the transform, so `Mesh.Rot
 - [x] Both coordinate systems on a mesh: `ToWorld`, `ToLocal`, `NormalToWorld`, `WorldVertices`, `LocalBounds`, `WorldBounds`. Round trip checked to 2e-6, a stretched face's normal stays square to its edges
 - [x] The normal matrix (`transpose(inverse3(model))` in `surface.slang`) under rotation and non-uniform scale: the showcase's Plank (scale 0.50 × 0.25 × 0.018, mirrored in Blender) renders as it did baked
 - [ ] Share one OBJ between copies of a mesh: in local space Suzanne and its three copies hold the same geometry, 23 MB written four times
-- [ ] Export `movable` from Blender (a custom property): the exporter writes only `castsShadow`, which is why breakout's TOML is written by hand
+- [ ] Export `movable` from Blender (a custom property): the exporter writes only `castsShadow` and `destructible`, which is why breakout's TOML is written by hand
 - [~] Re-export `showcase.toml` and compare with `-screenshot`: done into a scratch folder, 4037 edge pixels differ by at most 16/255 against the baked OBJs drawn with an identity matrix. The files in `assets/showcase/` and breakout's copy of `Football.obj` are still the world-space ones, which the engine now transforms a second time, until re-exported
 
 ### 3. Physics a game can rely on

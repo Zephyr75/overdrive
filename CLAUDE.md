@@ -57,17 +57,34 @@ go run . -config configs/low.toml        # the low quality tier: 2048 atlas, no
 go run . -scene stress.toml              # 64 lights (MaxLights), all casting: the allocator scene
 go run . -screenshot out.png             # write one PNG of frame 90, then quit
 
+go run . -scene village/village.toml          # the destruction sandbox: B blade, F fireball, M mend
+go run . -scene village/village.toml -demo    # the scripted cuts, fireball and mend
+go run . -record frames/ -frames 600          # frames 0-599 as PNGs, for a video
+
+./build_jolt.sh                               # once: Jolt + joltc, static, into jolt/lib (git-ignored)
+go run -tags jolt . -scene village/village.toml -demo   # the sandbox on Jolt rather than the placeholder
+
 go vet ./...         # two known unsafe.Pointer reports, see below
+go test ./...        # convex and destruct: pure CPU, no GPU
+go test -tags jolt -v ./jolt ./destruct       # the same on Jolt, and the 2,000-box timing
 ```
 
-**There are no tests.** `go test ./...` reports `[no test files]` for every
-package. So a change is verified by `go build ./...`, `gofmt -l`, and **looking
-at the scene** — which `-screenshot out.png` makes possible without a compositor
-screen grab, since it goes through `Frame.Copy` and `Backend.ReadBuffer`. The
-`init()` size guards in `renderer/uniforms.go` fire when the engine *runs*, not
-when it builds. `notes/TODO.md` carries the item, and nominates
-`shadowAtlas.allocateAtlas` as the first thing worth a unit test — it is pure CPU
-logic over `[]Light` and needs no GPU.
+**Tests cover the destruction code only.** `convex/` (the geometry) and
+`destruct/` (pieces, blade, fireball, mend, on the real village house, through a
+stub backend) have unit tests; every other package reports `[no test files]`. So
+a rendering change is still verified by `go build ./...`, `gofmt -l`, and
+**looking at the scene** — which `-screenshot out.png` makes possible without a
+compositor screen grab, since it goes through `Frame.Copy` and
+`Backend.ReadBuffer`. A rendering change that should change nothing is checked by
+diffing two `-screenshot` PNGs, which are identical run to run. The `init()` size
+guards in `renderer/uniforms.go` fire when the engine *runs*, not when it builds.
+`notes/TODO.md` nominates `shadowAtlas.allocateAtlas` as the next thing worth a
+unit test — it is pure CPU logic over `[]Light` and needs no GPU.
+
+**Jolt is behind the `jolt` build tag.** Every file of `jolt/` and
+`destruct/bodies_jolt.go` carries it, so the default build links no C++ and
+needs nothing beyond Go and the Vulkan headers; without the tag the sandbox runs
+on a placeholder that drops pieces straight down. `notes/DESTRUCTION.md` §7.
 
 **Every runtime knob is in the TOML file, including the debug ones.** The shadow
 system in particular is fully configured — `[shadows]` carries `atlasSize`, the
@@ -143,6 +160,10 @@ core/              NewApp (window + backend), App.Run (the frame loop), the UI o
 scene/             meshes, lights, camera, skybox, materials, pipelines
 gameobject/        the game's scripts: Start once, Update once a physics step, in the order added
 input/ physics/    — plain Go, zero graphics calls; physics.World steps the bodies and moves their meshes
+convex/            polyhedra, plane cuts, hulls, Voronoi fracture, the support graph: pure maths, tested
+destruct/          pieces of destructible meshes: Shatter, Cut, Explode, Mend; moved through a bodies interface
+sandbox/           the destruction demo's script, which main runs for a scene with destructible meshes
+jolt/              Jolt Physics through joltc and bridge.c, built only with -tags jolt
 renderer/          the abstraction: Backend/Frame/Pass/Compute, opaque handles, the uniform blocks
 vulkan/            the only package that may import vk.*
 ```
@@ -202,6 +223,8 @@ Conventions that would silently produce a mirrored or inside-out image: the scre
 - `notes/TODO.md` — the working list.
 - `notes/SHOWCASE_PBR.md` — how the showcase scene got PBR, mipmaps and HDR environment lighting: the scene-folder layout, the environment, the CPU IBL bake, and what the exporter does now.
 - `notes/AMBIENT_OCCLUSION.md` — the SSAO walked through change by change with the code inline: the depth resolve, the ssao pass, the blur in `ao.slang`.
+- `notes/DEMO_PLAN.md` — the destructible magic sandbox: the demo's scope, the decisions taken, the build order and its progress.
+- `notes/DESTRUCTION.md` — the destruction code walked through package by package: convex pieces and the plane cut, splitting a Blender mesh into pieces, blade, fireball, mend, Jolt and the placeholder physics.
 - `notes/cheatsheets/` — reference, all opening with a Scope / Not here / Source block: `GLOSSARY.md` (one-line definitions), `DESCRIPTORS.md` (the engine's descriptor set in depth), and engine-independent `VULKAN.md`, `OPENGL.md` (API reference, kept deliberately), `PBR.md`, `RAYTRACING.md`, `GRAPHICS.md` (techniques, procedural generation, physics, AI, compression, optimisation, GPGPU, emulation), `ALGEBRA.md`.
 
 ## Conventions
