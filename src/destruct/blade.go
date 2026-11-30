@@ -53,7 +53,15 @@ func (structure *Structure) Cut(sc *scene.Scene, blade Blade) int {
 		if !ok || !blade.covers(piece, &behind, plane) {
 			continue
 		}
-		structure.replace(sc, piece, []convex.Polyhedron{behind, front}, normal)
+		// A loose piece's halves fly on as it did, pushed apart along the blade
+		velocity, spin := structure.bodies.velocity(piece.ID)
+		halves := structure.replace(sc, piece, []convex.Polyhedron{behind, front})
+		if piece.detached {
+			for i, half := range halves {
+				push := normal.Mul(float32(2*i-1) * separationSpeed)
+				structure.bodies.addDynamic(half, velocity.Add(push), spin)
+			}
+		}
 		cut++
 	}
 	if cut > 0 {
@@ -108,8 +116,13 @@ func reverse(polygon []mgl64.Vec2) {
 }
 
 // Swaps a piece for the pieces it was cut into, in the scene, the graph and the bodies
-func (structure *Structure) replace(sc *scene.Scene, old *Piece, shapes []convex.Polyhedron, bladeNormal mgl32.Vec3) {
+//
+// A standing piece's parts stand, static, relinked to its neighbours. A
+// detached piece's parts are detached too, and get no body: the caller gives
+// each one the velocity it leaves at
+func (structure *Structure) replace(sc *scene.Scene, old *Piece, shapes []convex.Polyhedron) []*Piece {
 	halves := map[int]*convex.Polyhedron{}
+	var parts []*Piece
 	for i := range shapes {
 		props := shapes[i].MassProperties()
 		half := &Piece{ID: structure.nextID, Shape: shapes[i], Centroid: props.Centroid, Volume: props.Volume,
@@ -118,14 +131,10 @@ func (structure *Structure) replace(sc *scene.Scene, old *Piece, shapes []convex
 		half.Mesh = sc.AddMesh(half.buildMesh(structure.Source, old))
 		structure.Pieces[half.ID] = half
 		halves[half.ID] = &half.Shape
-		if old.detached {
-			// Already loose: the halves fly on, pushed apart along the blade
-			push := bladeNormal.Mul(float32(2*i-1) * separationSpeed)
-			velocity, spin := structure.bodies.velocity(old.ID)
-			structure.bodies.addDynamic(half, velocity.Add(push), spin)
-		} else {
+		if !old.detached {
 			structure.bodies.addStatic(half)
 		}
+		parts = append(parts, half)
 	}
 	structure.bodies.remove(old.ID)
 	old.Mesh.SetVisible(false)
@@ -133,6 +142,7 @@ func (structure *Structure) replace(sc *scene.Scene, old *Piece, shapes []convex
 	if !old.detached {
 		structure.Graph.Replace(old.ID, halves, structure.shapes(), contactGap, minContactArea)
 	}
+	return parts
 }
 
 // Detaches every piece no chain of links joins to the ground, as rigid islands

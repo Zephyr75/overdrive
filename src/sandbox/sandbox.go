@@ -16,19 +16,37 @@ import (
 // How far a blade reaches from the camera, in metres
 const bladeReach = 60
 
-// One scripted action, Seconds after the simulation starts
+// What a spell does
+type Spell int
+
+const (
+	// Cuts along a stroke from From to To
+	Blade Spell = iota
+	// Explodes where the screen point From meets the first piece
+	Fireball
+	// Flies every piece home
+	Mend
+)
+
+// Radius of a fireball's blast, in metres
+const fireballRadius = 2.2
+
+// One spell, Seconds after the simulation starts when it is scripted
 type Event struct {
 	Seconds float32
-	// A stroke between two screen points (-1 to 1, y up), or a mend when both are zero
+	Spell   Spell
+	// Screen points, -1 to 1 with y up
 	From, To mgl32.Vec2
 	Label    string
 }
 
-// Cuts down the three houses of the demo village and mends them, for recordings
+// Cuts down the three houses of the demo village, blows up the middle one and
+// mends them all, for recordings
 var DemoTimeline = []Event{
-	{Seconds: 1.0, From: mgl32.Vec2{-0.95, 0.5}, To: mgl32.Vec2{0.95, -0.12}, Label: "blade: one stroke through three houses"},
-	{Seconds: 5.0, From: mgl32.Vec2{-0.9, -0.02}, To: mgl32.Vec2{-0.15, -0.02}, Label: "blade: across the left house"},
-	{Seconds: 9.0, Label: "mend"},
+	{Seconds: 1.0, Spell: Blade, From: mgl32.Vec2{-0.95, 0.5}, To: mgl32.Vec2{0.95, -0.12}, Label: "blade: one stroke through three houses"},
+	{Seconds: 5.0, Spell: Blade, From: mgl32.Vec2{-0.9, -0.02}, To: mgl32.Vec2{-0.15, -0.02}, Label: "blade: across the left house"},
+	{Seconds: 8.5, Spell: Fireball, From: mgl32.Vec2{-0.12, -0.02}, Label: "fireball: the middle house"},
+	{Seconds: 12.5, Spell: Mend, Label: "mend"},
 }
 
 // The demo's state, which the HUD reads
@@ -81,13 +99,17 @@ func (village *Village) Update(game *gameobject.Game) {
 	}
 }
 
-// B slices along the screen's middle, from left to right; M mends
+// B slices along the screen's middle, from left to right; F throws a fireball
+// at the crosshair; M mends
 func (village *Village) keyboard(game *gameobject.Game) {
 	if village.pressed(game.Window(), glfw.KeyB) {
-		village.play(game, Event{From: mgl32.Vec2{-0.9, 0.05}, To: mgl32.Vec2{0.9, -0.05}, Label: "blade"})
+		village.play(game, Event{Spell: Blade, From: mgl32.Vec2{-0.9, 0.05}, To: mgl32.Vec2{0.9, -0.05}, Label: "blade"})
+	}
+	if village.pressed(game.Window(), glfw.KeyF) {
+		village.play(game, Event{Spell: Fireball, Label: "fireball"})
 	}
 	if village.pressed(game.Window(), glfw.KeyM) {
-		village.play(game, Event{Label: "mend"})
+		village.play(game, Event{Spell: Mend, Label: "mend"})
 	}
 }
 
@@ -100,21 +122,42 @@ func (village *Village) pressed(window *glfw.Window, key glfw.Key) bool {
 }
 
 func (village *Village) play(game *gameobject.Game, event Event) {
-	if event.From == event.To {
+	window := settings.Current.Window
+	aspect := float32(window.Width) / float32(window.Height)
+	cam := game.Scene().Camera()
+	switch event.Spell {
+	case Mend:
 		for _, structure := range village.Structures {
 			structure.Mend()
 		}
 		village.Status = event.Label
-		return
+	case Blade:
+		blade := destruct.BladeFromStroke(cam, aspect, event.From, event.To, bladeReach)
+		cut := 0
+		for _, structure := range village.Structures {
+			cut += structure.Cut(game.Scene(), blade)
+		}
+		village.Status = fmt.Sprintf("%s: %d pieces cut", event.Label, cut)
+	case Fireball:
+		// The nearest piece of any structure along the aimed ray
+		dir := cam.Ray(aspect, event.From)
+		nearest := float32(-1)
+		for _, structure := range village.Structures {
+			if _, t, ok := structure.Raycast(cam.Pos, dir); ok && (nearest < 0 || t < nearest) {
+				nearest = t
+			}
+		}
+		if nearest < 0 {
+			village.Status = event.Label + ": missed"
+			return
+		}
+		centre := cam.Pos.Add(dir.Mul(nearest))
+		hit := 0
+		for _, structure := range village.Structures {
+			hit += structure.Explode(game.Scene(), centre, fireballRadius)
+		}
+		village.Status = fmt.Sprintf("%s: %d pieces blown apart", event.Label, hit)
 	}
-	window := settings.Current.Window
-	aspect := float32(window.Width) / float32(window.Height)
-	blade := destruct.BladeFromStroke(game.Scene().Camera(), aspect, event.From, event.To, bladeReach)
-	cut := 0
-	for _, structure := range village.Structures {
-		cut += structure.Cut(game.Scene(), blade)
-	}
-	village.Status = fmt.Sprintf("%s: %d pieces cut", event.Label, cut)
 }
 
 // Pieces standing and fallen across every structure

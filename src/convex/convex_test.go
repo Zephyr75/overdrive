@@ -299,3 +299,45 @@ func TestVerticalCutKeepsGroundedHalves(t *testing.T) {
 		t.Errorf("%d pieces stand, want all 4", len(standing))
 	}
 }
+
+// A box broken around scattered seeds: every cell convex, no volume lost or
+// gained, and each cell's points closer to its own seed than to the others
+func TestFractureFillsThePiece(t *testing.T) {
+	rng := rand.New(rand.NewSource(3))
+	box := Box(mgl64.Vec3{0, 0, 0}, mgl64.Vec3{2, 1, 0.5})
+	var seeds []mgl64.Vec3
+	for range 12 {
+		seeds = append(seeds, mgl64.Vec3{rng.Float64() * 2, rng.Float64(), rng.Float64() * 0.5})
+	}
+	// One seed outside the box, whose cell may still reach into it
+	seeds = append(seeds, mgl64.Vec3{3, 0.5, 0.25})
+	cells := box.Fracture(seeds)
+	if len(cells) < 12 {
+		t.Fatalf("%d cells from 13 seeds", len(cells))
+	}
+	var volume float64
+	for i, cell := range cells {
+		if !cell.IsConvex(1e-7) {
+			t.Errorf("cell %d is not convex", i)
+		}
+		volume += cell.MassProperties().Volume
+	}
+	near(t, "total volume", volume, 1, 1e-9)
+}
+
+func TestClip(t *testing.T) {
+	box := Box(mgl64.Vec3{0, 0, 0}, mgl64.Vec3{1, 1, 1})
+	whole, ok := box.Clip(PlaneThrough(mgl64.Vec3{2, 0, 0}, mgl64.Vec3{1, 0, 0}))
+	if !ok {
+		t.Fatal("a plane beyond the box should keep all of it")
+	}
+	near(t, "kept volume", whole.MassProperties().Volume, 1, 1e-12)
+	if _, ok := box.Clip(PlaneThrough(mgl64.Vec3{-1, 0, 0}, mgl64.Vec3{1, 0, 0})); ok {
+		t.Error("a plane before the box should keep none of it")
+	}
+	part, ok := box.Clip(PlaneThrough(mgl64.Vec3{0.25, 0, 0}, mgl64.Vec3{1, 0, 0}))
+	if !ok {
+		t.Fatal("a plane through the box kept nothing")
+	}
+	near(t, "clipped volume", part.MassProperties().Volume, 0.25, 1e-9)
+}

@@ -18,9 +18,9 @@ func sandboxHUD(village *sandbox.Village, scripted bool) func(app core.App) ui.U
 		if len(village.Structures) > 0 {
 			physics = village.Structures[0].Physics()
 		}
-		keys := "B   blade across the screen\nM   mend\nWASD and mouse   move"
+		keys := "B   blade across the screen\nF   fireball at the crosshair\nM   mend\nWASD and mouse   move"
 		if scripted {
-			keys = "Scripted demo (-demo)\nblade, blade, mend"
+			keys = "Scripted demo (-demo)\nblade, blade, fireball, mend"
 		}
 		return ui.Column{
 			Properties: ui.Properties{Padding: ui.SpacingEqual(ui.ScalePixel, 24)},

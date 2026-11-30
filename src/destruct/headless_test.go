@@ -1,6 +1,7 @@
 package destruct
 
 import (
+	"math"
 	"testing"
 
 	"github.com/go-gl/glfw/v3.3/glfw"
@@ -140,5 +141,52 @@ func TestBladeDropsAndMendRestores(t *testing.T) {
 				t.Errorf("piece %d not home after mend", id)
 			}
 		}
+	}
+}
+
+// A fireball against the middle house's front wall breaks the pieces it reaches
+// into fragments that keep all their volume, throws them clear, and mend
+// rebuilds the house from them
+func TestFireballBreaksAndMendRebuilds(t *testing.T) {
+	level, structures := shatteredVillage(t)
+	middle := structures[1]
+	volume := func() (total float64) {
+		for _, piece := range middle.Pieces {
+			total += piece.Volume
+		}
+		return total
+	}
+	before, count := volume(), len(middle.Pieces)
+	// The middle house's front wall, at the door's height
+	centre := middle.Source.ToWorld(mgl32.Vec3{1.0, 1.4, 2.0})
+	hit := middle.Explode(level, centre, 2.2)
+	if hit == 0 {
+		t.Fatal("the blast reached nothing")
+	}
+	if len(middle.Pieces) <= count {
+		t.Errorf("%d pieces after the blast, %d before: nothing broke", len(middle.Pieces), count)
+	}
+	if after := volume(); math.Abs(after-before) > 1e-6*before {
+		t.Errorf("volume %v after the blast, %v before", after, before)
+	}
+	for range 60 {
+		middle.Update(level, 1.0/60)
+	}
+	flew := 0
+	for _, piece := range middle.Pieces {
+		if piece.detached && piece.Mesh.Position.Sub(centre).Len() > 2.2 {
+			flew++
+		}
+	}
+	t.Logf("%s: %d pieces hit, %d pieces now, %d thrown beyond the blast", middle.Physics(), hit, len(middle.Pieces), flew)
+	if flew == 0 {
+		t.Error("no fragment left the blast radius in a second")
+	}
+	middle.Mend()
+	for range 120 {
+		middle.Update(level, 1.0/60)
+	}
+	if standing, fallen := middle.Counts(); fallen != 0 || standing != count {
+		t.Errorf("after mend: %d standing, %d fallen, want %d and 0", standing, fallen, count)
 	}
 }

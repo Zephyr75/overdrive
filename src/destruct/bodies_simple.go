@@ -8,8 +8,6 @@ import (
 
 	"github.com/go-gl/mathgl/mgl32"
 	"github.com/go-gl/mathgl/mgl64"
-
-	"github.com/Zephyr75/overdrive/convex"
 )
 
 // The placeholder physics: loose pieces drop straight down and stop on the
@@ -71,13 +69,13 @@ func (b *simpleBodies) step(dt float32) {
 
 // How far the piece can drop from position before it meets the ground or a standing piece
 func (b *simpleBodies) room(piece *Piece, position mgl32.Vec3) float32 {
-	world := b.worldShape(piece, position)
+	world := piece.worldShape(position)
 	lo, _ := world.Bounds()
 	room := float64(float32(lo[1]) - b.groundY)
 	down := mgl64.Vec3{0, -1, 0}
 	for _, id := range sortedPieceIDs(b.statics) {
 		other := b.statics[id]
-		obstacle := b.worldShape(other, other.Mesh.Position)
+		obstacle := other.worldShape(other.Mesh.Position)
 		// Straight down from its corners onto the obstacle, and up from the obstacle's onto it
 		for _, v := range world.Vertices {
 			if t, hit := rayHit(&obstacle, v, down); hit && t > 1e-4 {
@@ -91,40 +89,6 @@ func (b *simpleBodies) room(piece *Piece, position mgl32.Vec3) float32 {
 		}
 	}
 	return float32(room)
-}
-
-// The piece's shape in the world as if its mesh stood at position
-func (b *simpleBodies) worldShape(piece *Piece, position mgl32.Vec3) convex.Polyhedron {
-	shape := piece.Shape.Clone()
-	mesh := *piece.Mesh
-	mesh.Place(position, piece.Mesh.Rotation)
-	for i, v := range shape.Vertices {
-		shape.Vertices[i] = vec64(mesh.ToWorld(vec32(v.Sub(piece.Centroid))))
-	}
-	return shape
-}
-
-// Where a ray from origin first enters the convex shape, as a distance along dir
-func rayHit(shape *convex.Polyhedron, origin, dir mgl64.Vec3) (float64, bool) {
-	enter, exit := 0.0, math.Inf(1)
-	for _, face := range shape.Faces {
-		plane := shape.FacePlane(face)
-		facing := plane.Normal.Dot(dir)
-		distance := plane.Distance(origin)
-		if math.Abs(facing) < 1e-12 {
-			if distance > 0 {
-				return 0, false
-			}
-			continue
-		}
-		t := -distance / facing
-		if facing < 0 {
-			enter = math.Max(enter, t)
-		} else {
-			exit = math.Min(exit, t)
-		}
-	}
-	return enter, enter <= exit
 }
 
 func (b *simpleBodies) pose(id int) (mgl32.Vec3, mgl32.Quat, bool) {
