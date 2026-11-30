@@ -17,13 +17,17 @@ func (structure *Structure) Update(sc *scene.Scene, dt float32) {
 		return
 	}
 	structure.bodies.step(dt)
+	// One batch for every loose piece rather than a call each: with Jolt every
+	// call crosses into C
+	var loose []int
 	for _, id := range sortedIDs(structure.Pieces) {
-		piece := structure.Pieces[id]
-		if !piece.detached {
-			continue
+		if structure.Pieces[id].detached {
+			loose = append(loose, id)
 		}
-		if position, rotation, ok := structure.bodies.pose(id); ok {
-			piece.Mesh.Place(position, rotation)
+	}
+	for i, p := range structure.bodies.poses(loose) {
+		if p.ok {
+			structure.Pieces[loose[i]].Mesh.Place(p.position, p.rotation)
 		}
 	}
 }
@@ -47,7 +51,7 @@ func (structure *Structure) Mend() {
 	structure.mendTime = 0
 	structure.mendFrom = map[int]pose{}
 	for id, piece := range structure.Pieces {
-		structure.mendFrom[id] = pose{piece.Mesh.Position, piece.Mesh.Rotation}
+		structure.mendFrom[id] = pose{piece.Mesh.Position, piece.Mesh.Rotation, true}
 		structure.bodies.remove(id)
 	}
 }
@@ -61,7 +65,7 @@ func (structure *Structure) mendStep(sc *scene.Scene, dt float32) {
 	for _, id := range sortedIDs(structure.Pieces) {
 		piece := structure.Pieces[id]
 		from := structure.mendFrom[id]
-		home := pose{source.ToWorld(vec32(piece.Centroid)), source.Rotation}
+		home := pose{source.ToWorld(vec32(piece.Centroid)), source.Rotation, true}
 		if from == home {
 			continue
 		}

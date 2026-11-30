@@ -99,6 +99,14 @@ func (b *simpleBodies) pose(id int) (mgl32.Vec3, mgl32.Quat, bool) {
 	return body.piece.Mesh.Position, body.piece.Mesh.Rotation, true
 }
 
+func (b *simpleBodies) poses(ids []int) []pose {
+	out := make([]pose, len(ids))
+	for i, id := range ids {
+		out[i].position, out[i].rotation, out[i].ok = b.pose(id)
+	}
+	return out
+}
+
 func (b *simpleBodies) velocity(id int) (mgl32.Vec3, mgl32.Vec3) {
 	if body, ok := b.dynamic[id]; ok {
 		return body.velocity, mgl32.Vec3{}

@@ -169,18 +169,25 @@ func TestFireballBreaksAndMendRebuilds(t *testing.T) {
 	if after := volume(); math.Abs(after-before) > 1e-6*before {
 		t.Errorf("volume %v after the blast, %v before", after, before)
 	}
+	start := map[*Piece]mgl32.Vec3{}
+	for _, piece := range middle.Pieces {
+		if piece.detached {
+			start[piece] = piece.Mesh.Position
+		}
+	}
 	for range 60 {
 		middle.Update(level, 1.0/60)
 	}
+	// Thrown at least half a metre in a second, which a fragment pinned in place is not
 	flew := 0
-	for _, piece := range middle.Pieces {
-		if piece.detached && piece.Mesh.Position.Sub(centre).Len() > 2.2 {
+	for piece, from := range start {
+		if piece.Mesh.Position.Sub(from).Len() > 0.5 {
 			flew++
 		}
 	}
-	t.Logf("%s: %d pieces hit, %d pieces now, %d thrown beyond the blast", middle.Physics(), hit, len(middle.Pieces), flew)
-	if flew == 0 {
-		t.Error("no fragment left the blast radius in a second")
+	t.Logf("%s: %d pieces hit, %d pieces now, %d of %d loose ones thrown over half a metre", middle.Physics(), hit, len(middle.Pieces), flew, len(start))
+	if flew < len(start)/4 {
+		t.Errorf("only %d of %d loose pieces moved half a metre in a second", flew, len(start))
 	}
 	middle.Mend()
 	for range 120 {

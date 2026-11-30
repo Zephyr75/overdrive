@@ -22,6 +22,8 @@ type bodies interface {
 	step(dt float32)
 	// Where a dynamic body is now, ok false for a static one or an unknown id
 	pose(id int) (position mgl32.Vec3, rotation mgl32.Quat, ok bool)
+	// Where each of the dynamic bodies is now, in one call: what the frame uses
+	poses(ids []int) []pose
 	// The linear and angular velocity of a body, zero when it has none
 	velocity(id int) (linear, angular mgl32.Vec3)
 	// Whether every dynamic body has come to rest

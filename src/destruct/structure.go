@@ -69,6 +69,8 @@ type Structure struct {
 type pose struct {
 	position mgl32.Vec3
 	rotation mgl32.Quat
+	// False for a body that is static or unknown, whose mesh stays where it is
+	ok bool
 }
 
 // Splits the mesh into one piece per loose part, links touching pieces, and hides the mesh

@@ -17,10 +17,11 @@ import (
 // faces in the piece's material, cap faces in its inside colour.
 func (piece *Piece) buildMesh(source *scene.Mesh, parent *Piece) *scene.Mesh {
 	mesh := &scene.Mesh{
-		Name:        source.Name,
-		Materials:   []scene.Material{piece.Material, insideOf(piece.Material)},
-		Faces:       make([][]uint32, 2),
-		CastsShadow: source.CastsShadow,
+		Name:      source.Name,
+		Materials: []scene.Material{piece.Material, insideOf(piece.Material)},
+		Faces:     make([][]uint32, 2),
+		// Debris casts nothing, so the shadow re-bakes go on what is big enough to see
+		CastsShadow: source.CastsShadow && piece.Volume >= minShadowVolume,
 		// In the dynamic atlas from the start: pieces are what spells move
 		Movable:  true,
 		Rotation: source.Rotation,
@@ -58,6 +59,10 @@ func (piece *Piece) buildMesh(source *scene.Mesh, parent *Piece) *scene.Mesh {
 	}
 	return mesh
 }
+
+// Below this, in cubic metres, a piece casts no shadow: a fist-sized fragment
+// moving re-bakes every tile it is in, for a shadow nobody would miss
+const minShadowVolume = 2e-3
 
 // UVs projected along the face's main axis, from the ancestor's frame, so a
 // texture stays put on a piece as it moves and lines up across a cut

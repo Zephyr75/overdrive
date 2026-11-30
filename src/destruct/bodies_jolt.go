@@ -82,6 +82,23 @@ func (b *joltBodies) pose(id int) (mgl32.Vec3, mgl32.Quat, bool) {
 	return poses[0].Position, poses[0].Rotation, true
 }
 
+func (b *joltBodies) poses(ids []int) []pose {
+	out := make([]pose, len(ids))
+	var bodies []jolt.Body
+	var slots []int
+	for i, id := range ids {
+		if body, ok := b.ids[id]; ok && b.dynamic[id] {
+			bodies = append(bodies, body)
+			slots = append(slots, i)
+		}
+	}
+	read, _ := jolt.Poses(bodies)
+	for k, p := range read {
+		out[slots[k]] = pose{p.Position, p.Rotation, true}
+	}
+	return out
+}
+
 func (b *joltBodies) velocity(id int) (mgl32.Vec3, mgl32.Vec3) {
 	body, ok := b.ids[id]
 	if !ok || !b.dynamic[id] {
