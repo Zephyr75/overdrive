@@ -96,44 +96,36 @@ def house():
     W, D = 2.5, 2.0  # half width (x) and half depth (z)
     T = 0.2  # wall thickness
     base, top = 0.2, 2.6  # walls stand on the foundation, ceiling sits on them
-    rows = [base, 1.0, 1.8, top]
+    sill, head = 1.0, 1.8  # the bottom and top of the windows, and the top of the door
 
-    # A stone foundation, one tile per square metre, standing on the ground
-    for i in range(5):
-        for k in range(4):
-            obj.box((-W + i, 0, -D + k), (-W + i + 1, base, -D + k + 1), "stone")
+    # As few pieces as convexity allows: a plain wall is one box, an opening
+    # takes the boxes around it, and impacts break pieces further at runtime
+    obj.box((-W, 0, -D), (W, base, D), "stone")  # the foundation
 
-    # Front and back walls span the full width; the sides fit between them
-    def wall_x(z0, z1, columns, gaps):
-        for c in range(len(columns) - 1):
-            for r in range(3):
-                if (c, r) not in gaps:
-                    obj.box((columns[c], rows[r], z0), (columns[c + 1], rows[r + 1], z1), "plaster")
+    def wall_x(z0, z1, x0, x1, bottom):
+        """A wall along x with an opening from x0 to x1, from bottom up to head."""
+        obj.box((-W, base, z0), (x0, top, z1), "plaster")
+        obj.box((x1, base, z0), (W, top, z1), "plaster")
+        obj.box((x0, head, z0), (x1, top, z1), "plaster")
+        if bottom > base:
+            obj.box((x0, base, z0), (x1, bottom, z1), "plaster")
 
-    def wall_z(x0, x1, columns, gaps):
-        for c in range(len(columns) - 1):
-            for r in range(3):
-                if (c, r) not in gaps:
-                    obj.box((x0, rows[r], columns[c]), (x1, rows[r + 1], columns[c + 1]), "plaster")
+    wall_x(D - T, D, -0.5, 0.5, base)  # front, a door
+    wall_x(-D, -D + T, -0.5, 0.5, sill)  # back, a window
+    # The side walls fit between the front and the back
+    z0, z1 = -D + T, D - T
+    x0, x1 = -W, -W + T  # left, a window
+    obj.box((x0, base, z0), (x1, top, -0.45), "plaster")
+    obj.box((x0, base, 0.45), (x1, top, z1), "plaster")
+    obj.box((x0, base, -0.45), (x1, sill, 0.45), "plaster")
+    obj.box((x0, head, -0.45), (x1, top, 0.45), "plaster")
+    obj.box((W - T, base, z0), (W, top, z1), "plaster")  # right, plain
 
-    across = [-W, -1.5, -0.5, 0.5, 1.5, W]
-    wall_x(D - T, D, across, gaps={(2, 0), (2, 1)})  # front, with a door
-    wall_x(-D, -D + T, across, gaps={(1, 1), (3, 1)})  # back, two windows
-    deep = [-D + T, -0.9, 0.0, 0.9, D - T]
-    wall_z(-W, -W + T, deep, gaps={(1, 1)})  # left, a window
-    wall_z(W - T, W, deep, gaps={(2, 1)})  # right, a window
-
-    # Ceiling planks across the depth, resting on the front and back walls
-    for i in range(10):
-        x = -W + 0.5 * i
-        obj.box((x, top, -D), (x + 0.5, top + 0.15, D), "wood")
-
-    # A gable roof in metre-long segments, each two right-triangle prisms meeting at the ridge
+    # The ceiling rests on every wall, and the two halves of the roof on it
+    obj.box((-W, top, -D), (W, top + 0.15, D), "wood")
     ceiling, ridge = top + 0.15, top + 1.6
-    for i in range(5):
-        x0, x1 = -W + i, -W + i + 1
-        obj.prism([(ceiling, D), (ceiling, 0.0), (ridge, 0.0)], x0, x1, "roof")
-        obj.prism([(ceiling, 0.0), (ceiling, -D), (ridge, 0.0)], x0, x1, "roof")
+    obj.prism([(ceiling, D), (ceiling, 0.0), (ridge, 0.0)], -W, W, "roof")
+    obj.prism([(ceiling, 0.0), (ceiling, -D), (ridge, 0.0)], -W, W, "roof")
 
     # A table and a chair on the foundation, inside the front door
     leg = 0.08

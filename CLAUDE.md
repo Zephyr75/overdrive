@@ -14,24 +14,21 @@ is the roadmap for what the engine grows into next.
 
 ## Working mode
 
-**Explain before you change code.** The owner is writing most of the code by hand
-in order to understand it, so the explanation is usually the deliverable and the
-diff is not.
+**Write the code, minimal and readable.** Since 2026-11-30 Claude writes the
+changes rather than the owner, but the owner reads every diff to understand the
+engine, so the diff is still something to learn from:
 
-When asked for a change:
+1. Keep each change as small as the feature allows: no drive-by refactors, no
+   speculative generality, one idea per commit.
+2. Prefer plain code a reader can follow top to bottom over clever code, and
+   name things for what they mean in the game, not in the implementation.
+3. Say what you changed and why in the reply — which files and functions, and
+   why that approach rather than an obvious alternative — and flag anything
+   non-obvious. The walkthrough notes (`notes/DESTRUCTION.md` and the like) get
+   the same explanation in more depth.
 
-1. Say what you would do — which files and functions, what the approach is, and
-   _why that approach_ rather than an obvious alternative.
-2. Flag anything that would break, anything non-obvious, and any ordering the
-   change depends on.
-3. Then stop, unless the change is trivial or mechanical (a rename, a typo, a
-   comment, applying something already agreed in this conversation).
-
-Assume they may implement it themselves from the explanation. Write the
-explanation so that is possible: name the exact call sites, not "the backend".
-
-This does not apply to reading, searching, running builds or tests, or answering
-questions — do those freely. It applies to edits.
+Ask before a change the owner would want to decide, such as a design choice the
+conversation has not settled; otherwise build it.
 
 Two habits that fit this mode:
 

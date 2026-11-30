@@ -32,10 +32,10 @@ func villageHouse(t *testing.T) *Structure {
 // and the whole house stands as loaded
 func TestVillageHouseSplits(t *testing.T) {
 	structure := villageHouse(t)
-	// 20 foundation tiles, 13 + 13 + 11 + 11 wall panels, 10 ceiling planks,
-	// 10 roof prisms, a 5-piece table and a 6-piece chair
-	if got := len(structure.Pieces); got != 99 {
-		t.Errorf("%d pieces, want 99", got)
+	// The foundation, 3 + 4 + 4 + 1 wall pieces (door, window, window, plain),
+	// the ceiling, 2 roof halves, a 5-piece table and a 6-piece chair
+	if got := len(structure.Pieces); got != 27 {
+		t.Errorf("%d pieces, want 27", got)
 	}
 	for _, warning := range structure.Warnings {
 		t.Error(warning)
