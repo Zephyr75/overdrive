@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"os"
 	"runtime"
 
 	"github.com/go-gl/glfw/v3.3/glfw"
@@ -24,8 +25,11 @@ type App struct {
 	Window         *glfw.Window
 	Backend        renderer.Backend
 	ScreenshotFile string // when set, one frame is captured and saved to a file with the given name
-	InputHandler   func(window *glfw.Window, deltaTime float32)
-	MouseCallback  func(window *glfw.Window, x float64, y float64)
+	// When set, RecordFrames frames from frame 0 are saved as numbered PNGs in this directory
+	RecordDir     string
+	RecordFrames  int
+	InputHandler  func(window *glfw.Window, deltaTime float32)
+	MouseCallback func(window *glfw.Window, x float64, y float64)
 	// Seconds physics and game objects hold still after the first frame, so a
 	// showcase can be seen before it moves; a game sets 0
 	StartDelay float64
@@ -144,7 +148,10 @@ func (app App) Run(loadedScene *scene.Scene, widget func(app App) ui.UIElement, 
 	// 1/60 s a frame meanwhile, so two runs photograph the same moment
 	var shot *screenshot
 	if app.ScreenshotFile != "" {
-		shot = &screenshot{path: app.ScreenshotFile, frame: 90}
+		shot = &screenshot{path: app.ScreenshotFile, frame: 90, last: 90}
+	} else if app.RecordDir != "" && app.RecordFrames > 0 {
+		utils.HandleError(os.MkdirAll(app.RecordDir, 0o755))
+		shot = &screenshot{path: app.RecordDir, frame: 0, last: app.RecordFrames - 1, sequence: true}
 	}
 	frameNo := 0
 	captured := false
@@ -302,8 +309,10 @@ func (app App) Run(loadedScene *scene.Scene, widget func(app App) ui.UIElement, 
 
 		if captured {
 			utils.HandleError(shot.write(backend))
-			fmt.Printf("\nwrote %s\n", shot.path)
-			app.Window.SetShouldClose(true)
+			if shot.taken {
+				fmt.Printf("\nwrote %s\n", shot.path)
+				app.Window.SetShouldClose(true)
+			}
 		}
 
 		// Advance the clock and print the FPS once a second
