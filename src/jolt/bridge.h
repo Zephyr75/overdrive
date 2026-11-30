@@ -22,8 +22,8 @@ void od_get_velocity(uint32_t id, float* linear, float* angular);
 // Advances the world by dt in the given number of collision steps
 void od_step(float dt, int collisionSteps);
 
-// Writes each body's position (3 floats) and rotation (4) into out, 7 floats a
-// body, and returns how many of them are active (awake)
+// Writes each body's position (3 floats), rotation (4) and linear velocity (3)
+// into out, 10 floats a body, and returns how many of them are active (awake)
 int od_poses(const uint32_t* ids, int count, float* out);
 
 #endif

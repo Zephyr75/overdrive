@@ -16,10 +16,11 @@ import (
 // A scene file as the Blender add-on writes it: [camera], [environment], and a
 // [[mesh]] and [[light]] block per object, positions in Blender's z-up axes
 type SceneToml struct {
-	Camera      CameraToml       `toml:"camera"`
-	Meshes      []MeshToml       `toml:"mesh"`
-	Lights      []LightToml      `toml:"light"`
-	Environment *EnvironmentToml `toml:"environment"`
+	Camera      CameraToml         `toml:"camera"`
+	Meshes      []MeshToml         `toml:"mesh"`
+	Lights      []LightToml        `toml:"light"`
+	Environment *EnvironmentToml   `toml:"environment"`
+	BreakSpeed  map[string]float32 `toml:"breakSpeed"`
 }
 
 type Scene struct {
@@ -29,6 +30,9 @@ type Scene struct {
 	Lights []Light
 	Skybox Skybox
 	Cam    Camera
+	// Per material name, the speed in metres per second a destructible piece must
+	// lose in one impact to break; a material absent from it never breaks
+	BreakSpeed map[string]float32
 
 	// The one depth texture every shadow in the scene is a sub-rect of
 	atlas shadowAtlas
@@ -176,6 +180,7 @@ func LoadScene(path string) (Scene, error) {
 	scene.Lights = make([]Light, len(file.Lights))
 
 	scene.Cam = file.Camera.toCamera()
+	scene.BreakSpeed = file.BreakSpeed
 
 	for i, entry := range file.Meshes {
 		mesh, err := entry.toMesh(filepath.Dir(path))

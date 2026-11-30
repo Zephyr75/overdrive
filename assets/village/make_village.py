@@ -164,6 +164,13 @@ obj = "Ground.obj"
 mtl = "Ground.mtl"
 castsShadow = false
 %s
+# The speed, in metres per second, a piece must lose in one impact to break
+[breakSpeed]
+plaster = 4.0
+wood = 6.0
+roof = 5.0
+stone = 9.0
+
 [[light]]
 name = "Sun"
 type = "sun"

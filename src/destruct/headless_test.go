@@ -54,6 +54,7 @@ func (b *stubBackend) Frame(func(renderer.Frame))  {}
 // The demo village loaded on the stub, every house shattered
 func shatteredVillage(t *testing.T) (*scene.Scene, []*Structure) {
 	t.Helper()
+	resetPhysics()
 	if err := settings.Load(paths.Config("vulkan.toml")); err != nil {
 		t.Fatal(err)
 	}

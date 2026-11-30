@@ -26,7 +26,7 @@ A sandbox: a short village street, three to five houses with interiors, and five
 
 Each house is **one Blender object** whose pieces are its **loose parts**: a wall panel, a beam, a plank or a chair leg is its own disconnected cube (Shift+D in Edit Mode). That keeps both sides simple: one OBJ per house, and no per-piece objects to manage.
 
-- **Convex pieces are the modelling rule.** A wall with a window is four boxes around the hole, and a chair is a seat, a back and four legs.
+- **As few pieces as convexity allows.** A plain wall is one box, a wall with a window the four boxes around the hole, the roof two prisms, and a chair a seat, a back and four legs. The detail comes at runtime: a piece that hits something faster than its material's break speed (`[breakSpeed]` in the scene file, per material name) shatters from where it hit.
 - **The material name picks the cut face:** `wood`, `stone` or `plaster`, each with its own solid texture.
 - **The exporter changes by one thing:** a `destructible` custom property on the object, written into the TOML entry.
 - **The engine does the rest at load:**
@@ -92,6 +92,7 @@ As of 2026-11-30; `DESTRUCTION.md` walks through the code.
 | 6. Particles | **Not started.** |
 | 7. Fireball, telekinesis, gust | **Fireball done** (Voronoi fracture as plane cuts, radial throw). Telekinesis and gust not started. |
 | 8. Mend | **Done**, including rebuilding pieces that were cut or broken. |
+| Breaking on impact (added after the plan) | **Done.** Houses are modelled as few big pieces (27, not 99); a loose piece hitting something faster than its material's break speed shatters into Voronoi fragments from the estimated impact point. |
 
 ## Starting budgets
 

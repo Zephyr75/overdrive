@@ -34,6 +34,9 @@ func newBodies() bodies {
 
 func (b *simpleBodies) name() string { return "placeholder physics" }
 
+// Nothing to reset: every structure has bodies of its own
+func resetPhysics() {}
+
 func (b *simpleBodies) addStatic(piece *Piece) { b.statics[piece.ID] = piece }
 
 func (b *simpleBodies) addDynamic(piece *Piece, velocity, _ mgl32.Vec3) {
@@ -103,6 +106,7 @@ func (b *simpleBodies) poses(ids []int) []pose {
 	out := make([]pose, len(ids))
 	for i, id := range ids {
 		out[i].position, out[i].rotation, out[i].ok = b.pose(id)
+		out[i].velocity, _ = b.velocity(id)
 	}
 	return out
 }

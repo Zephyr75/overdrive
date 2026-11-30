@@ -113,10 +113,13 @@ int od_poses(const uint32_t* ids, int count, float* out) {
 	for (int i = 0; i < count; i++) {
 		JPH_RVec3 p;
 		JPH_Quat q;
+		JPH_Vec3 v;
 		JPH_BodyInterface_GetPositionAndRotation(bodies, ids[i], &p, &q);
-		float* o = out + 7 * i;
+		JPH_BodyInterface_GetLinearVelocity(bodies, ids[i], &v);
+		float* o = out + 10 * i;
 		o[0] = (float)p.x; o[1] = (float)p.y; o[2] = (float)p.z;
 		o[3] = q.x; o[4] = q.y; o[5] = q.z; o[6] = q.w;
+		o[7] = v.x; o[8] = v.y; o[9] = v.z;
 		active += JPH_BodyInterface_IsActive(bodies, ids[i]) ? 1 : 0;
 	}
 	return active;

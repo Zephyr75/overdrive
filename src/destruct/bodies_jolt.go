@@ -3,8 +3,6 @@
 package destruct
 
 import (
-	"sync"
-
 	"github.com/go-gl/mathgl/mgl32"
 
 	"github.com/Zephyr75/overdrive/jolt"
@@ -19,11 +17,23 @@ type joltBodies struct {
 }
 
 // Jolt has one world per process, started by the first structure
-var joltOnce sync.Once
+var joltStarted bool
 
 func newBodies() bodies {
-	joltOnce.Do(func() { jolt.Init(gravity) })
+	if !joltStarted {
+		jolt.Init(gravity)
+		joltStarted = true
+	}
 	return &joltBodies{ids: map[int]jolt.Body{}, dynamic: map[int]bool{}}
+}
+
+// Starts Jolt's world afresh, every body in it gone: for tests, which build
+// many villages in one process and would otherwise stack them in one world
+func resetPhysics() {
+	if joltStarted {
+		jolt.Shutdown()
+		joltStarted = false
+	}
 }
 
 func (b *joltBodies) name() string { return "Jolt" }
@@ -94,7 +104,7 @@ func (b *joltBodies) poses(ids []int) []pose {
 	}
 	read, _ := jolt.Poses(bodies)
 	for k, p := range read {
-		out[slots[k]] = pose{p.Position, p.Rotation, true}
+		out[slots[k]] = pose{p.Position, p.Rotation, p.Velocity, true}
 	}
 	return out
 }

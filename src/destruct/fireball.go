@@ -20,6 +20,10 @@ const (
 	maxFragments = 7
 	// Pieces smaller than this, in cubic metres, are thrown whole rather than broken
 	minFractureVolume = 2e-3
+	// How far towards the centre a seed may be drawn: a blast crushes the facing
+	// side a little, an impact concentrates on the point that hit
+	blastPull  = 0.25
+	impactPull = 0.6
 )
 
 // Blows up everything within radius of centre: the pieces it reaches break into
@@ -46,14 +50,14 @@ func (structure *Structure) Explode(sc *scene.Scene, centre mgl32.Vec3, radius f
 		velocity, _ := structure.bodies.velocity(piece.ID)
 		fragments := []*Piece{piece}
 		if piece.Volume > minFractureVolume {
-			seeds := piece.blastSeeds(centre, strength)
+			seeds := piece.seedsToward(centre, strength, blastPull)
 			if cells := piece.Shape.Fracture(seeds); len(cells) > 1 {
 				fragments = structure.replace(sc, piece, cells)
 			}
 		}
 		for _, fragment := range fragments {
 			structure.bodies.remove(fragment.ID)
-			structure.bodies.addDynamic(fragment, velocity.Add(blastVelocity(fragment, centre, radius)), randomSpin(fragment.ID))
+			structure.launch(fragment, velocity.Add(blastVelocity(fragment, centre, radius)), randomSpin(fragment.ID))
 		}
 	}
 	if hit > 0 {
@@ -62,9 +66,10 @@ func (structure *Structure) Explode(sc *scene.Scene, centre mgl32.Vec3, radius f
 	return hit
 }
 
-// Seeds for a piece's fragments, in its ancestor frame: more of them the closer
-// it is to the blast, drawn towards the side facing it
-func (piece *Piece) blastSeeds(centre mgl32.Vec3, strength float32) []mgl64.Vec3 {
+// Seeds for a piece's fragments, in its ancestor frame: more of them the
+// greater the strength (0 to 1), each drawn up to pull of the way to centre,
+// so the piece breaks finest on the side facing it
+func (piece *Piece) seedsToward(centre mgl32.Vec3, strength, pull float32) []mgl64.Vec3 {
 	rng := rand.New(rand.NewSource(int64(piece.ID)*7919 + 17))
 	count := 2 + int(math.Round(float64(strength)*(maxFragments-2)))
 	lo, hi := piece.Shape.Bounds()
@@ -76,8 +81,7 @@ func (piece *Piece) blastSeeds(centre mgl32.Vec3, strength float32) []mgl64.Vec3
 			lo[1] + rng.Float64()*(hi[1]-lo[1]),
 			lo[2] + rng.Float64()*(hi[2]-lo[2]),
 		}
-		// A quarter of the way to the blast's centre, so its side breaks finest
-		seeds[i] = p.Add(toward.Sub(p).Mul(0.25 * rng.Float64()))
+		seeds[i] = p.Add(toward.Sub(p).Mul(float64(pull) * rng.Float64()))
 	}
 	return seeds
 }

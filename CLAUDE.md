@@ -81,7 +81,7 @@ unit test — it is pure CPU logic over `[]Light` and needs no GPU.
 **Jolt is behind the `jolt` build tag.** Every file of `jolt/` and
 `destruct/bodies_jolt.go` carries it, so the default build links no C++ and
 needs nothing beyond Go and the Vulkan headers; without the tag the sandbox runs
-on a placeholder that drops pieces straight down. `notes/DESTRUCTION.md` §7.
+on a placeholder that drops pieces straight down. `notes/DESTRUCTION.md` §8.
 
 **Every runtime knob is in the TOML file, including the debug ones.** The shadow
 system in particular is fully configured — `[shadows]` carries `atlasSize`, the

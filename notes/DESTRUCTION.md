@@ -1,7 +1,7 @@
 # Destruction: how it works
 
-> **Scope** the destruction sandbox added on 2026-11-30 (steps 1, 2, 4, 5, 7 and 8 of `DEMO_PLAN.md`, partly), walked through package by package with the code inline: the convex geometry, splitting a Blender mesh into pieces, the blade, the fireball, mend, the bodies that move pieces, Jolt, and the demo.
-> **Not here** the plan and its reasons, which are in `DEMO_PLAN.md`; the renderer, which is unchanged apart from the four scene edits in §8.
+> **Scope** the destruction sandbox added on 2026-11-30 (steps 1, 2, 4, 5, 7 and 8 of `DEMO_PLAN.md`, partly), walked through package by package with the code inline: the convex geometry, splitting a Blender mesh into pieces, the blade, the fireball, breaking on impact, mend, the bodies that move pieces, Jolt, and the demo.
+> **Not here** the plan and its reasons, which are in `DEMO_PLAN.md`; the renderer, which is unchanged apart from the scene edits in §9.
 
 ## The idea
 
@@ -26,10 +26,10 @@ Three packages, each depending only on the ones below it:
 | package | what it holds | graphics? | tests |
 | --- | --- | --- | --- |
 | `convex/` | polyhedra, plane split, mass properties, hull, loose parts, contact area, support graph, fracture | none | 15, pure maths |
-| `destruct/` | pieces, `Shatter`, `Cut`, `Explode`, `Mend`, `Update`, the `bodies` interface | `scene.Mesh` only | 4, on the real house, headless |
+| `destruct/` | pieces, `Shatter`, `Cut`, `Explode`, impact breaking, `Mend`, `Update`, the `bodies` interface | `scene.Mesh` only | 7, on the real house, headless |
 | `sandbox/` | the game script: keys, the `-demo` timeline, which spell hits what | none | none |
 
-`jolt/` sits beside them, built only with `-tags jolt` (§7).
+`jolt/` sits beside them, built only with `-tags jolt` (§8).
 
 ---
 
@@ -131,13 +131,65 @@ So every fragment is convex and comes from the same clipper as a blade. The test
 
 `settle` then drops what the blast's holes left unsupported. The sandbox aims with `Structure.Raycast`: a ray against every piece's world-space hull, the nearest hit across all structures.
 
-## 6. Mend (`destruct/update.go`)
+## 6. Breaking on impact (`destruct/impact.go`)
+
+Houses are modelled with as few pieces as convexity allows: a plain wall is one box, a wall with an opening the 3 or 4 boxes around it, the foundation and ceiling one slab each and the roof two prisms. That is 27 pieces a house. The detail comes at runtime: a loose piece that **runs into something faster than its material's break speed** shatters, from the point that hit.
+
+**The break speed** is per material name, in m/s, in the scene file, so it belongs to the assets:
+
+```toml
+[breakSpeed]
+plaster = 4.0
+wood = 6.0
+roof = 5.0
+stone = 9.0
+```
+
+A material missing from the table never breaks. A drop from height h hits at √(2gh), so plaster's 4 m/s is a fall of about 0.8 m.
+
+**Telling an impact.** `Update` already reads every loose piece's pose once a step, in one batch; the velocity now comes with it (three more floats a body in `od_poses`). Each piece remembers its velocity from the last step. `breakOnImpact` then works in two stages:
+
+1. **Is it touching something?** The velocity change in one step, minus what gravity added, is the push something gave it. Above 1 m/s (`contactSign`), a contact has just started.
+2. **How hard did it hit?** The speed it was moving *into* that contact, which is the velocity before the step projected on the push:
+
+   ```go
+   speed := -before.Dot(change.Normalize())
+   ```
+
+   The size of the change itself is no measure, and the first version used it. Measured on a wall dropped onto the ground under Jolt:
+
+   | fall | impact speed | biggest one-step change |
+   | --- | --- | --- |
+   | 0.5 m | 3.1 m/s | 4.1 m/s: it would have broken plaster |
+   | 3.0 m | 7.7 m/s | 5.3 m/s, spread over 3 steps |
+
+   A wall landing on its edge turns part of the stop into a topple, and a bounce adds to the change. The approach speed has neither problem.
+
+**Where it hit** (`impactPoint`) is estimated from the same velocities: the piece's corners furthest out against the push, averaged over everything within 2 cm of the outermost. A flat landing gives the middle of the face it landed on, a corner-first landing that corner. Jolt's exact contact points would need its contact listener, whose callbacks run on Jolt's worker threads and which the placeholder does not have. The estimate needs nothing new.
+
+**The fracture** is the fireball's: Voronoi cells (`Fracture`) from seeds drawn toward the impact point (`seedsToward`, shared with the fireball, which passes a weaker pull). The seeds go up to 60% of the way to the point, against the blast's 25%, so the pieces are small where it hit and large away from it. How many there are follows how hard it hit: 2 just over the break speed, 7 at twice it. The fragments keep the piece's velocity and spin, plus 1 m/s spreading away from the impact point so the break shows.
+
+**Guards:**
+- **Cooldown.** A launched piece (blade halves, blast fragments, impact fragments, freshly freed walls) cannot break for 30 steps, a quarter second. Fragments are born touching, and the impact that made them would otherwise break them again.
+- **Size.** Pieces under 2 litres never break.
+- **Budget.** At most 8 pieces break in one step; the rest of a big collapse breaks on later impacts.
+
+**What the tests pin down** (`impact_test.go`):
+- `impactPoint`: the bottom face's centre for a flat landing, the corner for a corner-first one.
+- A wall dropped from 3 m breaks, and its fragments hold exactly its volume.
+- Dropped from 0.5 m, the case the first version got wrong, it stays whole.
+
+A sweep of drop heights on Jolt, run while writing this, gave 1 piece up to 3.8 m/s, then 2, 3, 4 and 7 pieces at 4.2, 4.6, 5.8 and 7.9 m/s.
+
+**A test-only trap found on the way:** Jolt has one world per process, so every test that built a village added another one to the same world. A wall dropped in one test landed on the debris of the last, which made the first sweep look random. `resetPhysics` (a no-op for the placeholder) now starts Jolt afresh, and `shatteredVillage` calls it.
+
+## 7. Mend (`destruct/update.go`)
 
 `Shatter` keeps a copy of every piece as loaded. `Mend` removes every body, records where each piece is, and for 1.5 s eases each one (smoothstep) from there to its **home**: its ancestor's pose, `Source.ToWorld(centroid)` with the source's rotation. Home needs no history, because the shape never left the ancestor's frame.
 
 At the end, the cut pieces are hidden and the originals shown again at home with static bodies, and the graph is rebuilt. Fragments of a piece swap back to the one original they came from. That is the agreed "rebuild missing" behaviour: a house always comes back whole, even if some of its debris had gone.
 
-## 7. What moves the pieces (`destruct/bodies*.go`, `jolt/`)
+## 8. What moves the pieces (`destruct/bodies*.go`, `jolt/`)
 
 `destruct` talks to physics through one small interface, `bodies`: `addStatic`, `addDynamic`, `addGround`, `remove`, `step`, `pose`, `velocity`, `asleep`, `name`. Two implementations are chosen by build tag, so **the default build links no C++**:
 
@@ -152,10 +204,11 @@ The Jolt side has three parts:
 - **`jolt/bridge.c`** is the plan's batched C layer: one call steps the world, and `od_poses` reads any number of poses in one crossing. `Structure.Update` reads every loose piece through it once a frame (`bodies.poses`). Jolt has no scale, so the hull points are scaled into the world before they go in.
 - **`jolt_test.go`** is the plan's milestone 1: 2,000 boxes fall and all settle in 240 steps, none through the ground. It logs **9.6 ms per step on this 4-core container**, against the plan's 4 ms budget. Timing is logged rather than asserted, as it depends on the machine; `go test -tags jolt -v ./jolt` prints it on yours.
 
-## 8. What changed outside the new packages
+## 9. What changed outside the new packages
 
 - **`scene.Meshes` is `[]*Mesh`.** A `*Mesh` from `FindMesh` used to point into a slice that an append could move; physics bodies hold such pointers. `AddMesh` appends meshes built in code, uploading geometry only: a piece reuses its source mesh's uploaded material, textures included.
 - **Empty face groups get no mesh and no draw** (`Mesh.uploadGeometry`, `Mesh.draw`). `CreateMesh` with no indices falls back to drawing every vertex in the buffer, so an empty group repainted the whole mesh in its own material. Every uncut piece has an empty cap group, so for a while every wall rendered in the brick cap colour. The plaster-turned-green experiment is what found it. Any OBJ with an empty `usemtl` group would have hit it too.
+- **`Scene.BreakSpeed`** is the scene file's `[breakSpeed]` table, per material name.
 - **`Material.Name`** is the MTL `newmtl` name; **`MeshToml.Destructible`** is the `destructible` key; **`Camera.Ray`** is the screen-to-world ray.
 - **`-record DIR -frames N`** writes frames 0 to N−1 as PNGs on the same fixed 1/60 s clock `-screenshot` uses, so a run becomes a video:
 
@@ -165,13 +218,13 @@ The Jolt side has three parts:
 
 Pinball renders **pixel-identical** to before all of these, checked by diffing `-screenshot` at frame 90.
 
-## 9. Running it
+## 10. Running it
 
 ```sh
 cd src
 go run . -scene village/village.toml          # placeholder physics; B blade, F fireball, M mend
 ./build_jolt.sh && go run -tags jolt . -scene village/village.toml -demo   # the scripted demo on Jolt
-go test ./convex ./destruct                   # 19 tests, no GPU
+go test ./convex ./destruct                   # 22 tests, no GPU
 go test -tags jolt -v ./jolt ./destruct       # the same on Jolt, plus the 2,000-box timing
 ```
 

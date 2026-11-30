@@ -71,23 +71,25 @@ func Step(dt float32, collisionSteps int) {
 	C.od_step(C.float(dt), C.int(collisionSteps))
 }
 
-// A body's position and rotation
+// A body's position and rotation, and how fast it moves
 type Pose struct {
 	Position mgl32.Vec3
 	Rotation mgl32.Quat
+	Velocity mgl32.Vec3
 }
 
-// Every listed body's pose in one call, and how many of them are still awake
+// Every listed body's pose and velocity in one call, and how many of them are still awake
 func Poses(bodies []Body) ([]Pose, int) {
 	if len(bodies) == 0 {
 		return nil, 0
 	}
-	raw := make([]float32, 7*len(bodies))
+	raw := make([]float32, 10*len(bodies))
 	awake := int(C.od_poses((*C.uint32_t)(unsafe.Pointer(&bodies[0])), C.int(len(bodies)), (*C.float)(unsafe.Pointer(&raw[0]))))
 	poses := make([]Pose, len(bodies))
 	for i := range poses {
-		r := raw[7*i:]
-		poses[i] = Pose{Position: mgl32.Vec3{r[0], r[1], r[2]}, Rotation: mgl32.Quat{W: r[6], V: mgl32.Vec3{r[3], r[4], r[5]}}}
+		r := raw[10*i:]
+		poses[i] = Pose{Position: mgl32.Vec3{r[0], r[1], r[2]}, Rotation: mgl32.Quat{W: r[6], V: mgl32.Vec3{r[3], r[4], r[5]}},
+			Velocity: mgl32.Vec3{r[7], r[8], r[9]}}
 	}
 	return poses, awake
 }

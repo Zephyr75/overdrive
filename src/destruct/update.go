@@ -25,11 +25,13 @@ func (structure *Structure) Update(sc *scene.Scene, dt float32) {
 			loose = append(loose, id)
 		}
 	}
-	for i, p := range structure.bodies.poses(loose) {
+	poses := structure.bodies.poses(loose)
+	for i, p := range poses {
 		if p.ok {
 			structure.Pieces[loose[i]].Mesh.Place(p.position, p.rotation)
 		}
 	}
+	structure.breakOnImpact(sc, loose, poses, dt)
 }
 
 // Which physics moves the pieces in this build
@@ -51,7 +53,7 @@ func (structure *Structure) Mend() {
 	structure.mendTime = 0
 	structure.mendFrom = map[int]pose{}
 	for id, piece := range structure.Pieces {
-		structure.mendFrom[id] = pose{piece.Mesh.Position, piece.Mesh.Rotation, true}
+		structure.mendFrom[id] = pose{piece.Mesh.Position, piece.Mesh.Rotation, mgl32.Vec3{}, true}
 		structure.bodies.remove(id)
 	}
 }
@@ -65,7 +67,7 @@ func (structure *Structure) mendStep(sc *scene.Scene, dt float32) {
 	for _, id := range sortedIDs(structure.Pieces) {
 		piece := structure.Pieces[id]
 		from := structure.mendFrom[id]
-		home := pose{source.ToWorld(vec32(piece.Centroid)), source.Rotation, true}
+		home := pose{source.ToWorld(vec32(piece.Centroid)), source.Rotation, mgl32.Vec3{}, true}
 		if from == home {
 			continue
 		}

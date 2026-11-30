@@ -44,6 +44,12 @@ type Piece struct {
 
 	// Lost its support: out of the graph and moved by a dynamic body, until mend
 	detached bool
+	// Its velocity after the last step, which the next step's is compared with
+	// to tell an impact
+	velocity mgl32.Vec3
+	// Steps left during which an impact cannot break it, so the fragments of one
+	// impact are not broken again by the same impact
+	unbreakable int
 }
 
 // The pieces of one destructible mesh and what holds them up
@@ -58,6 +64,8 @@ type Structure struct {
 	nextID  int
 	// Problems found at load, one line each, for the caller to print
 	Warnings []string
+	// The scene's break speed per material name
+	breakSpeed map[string]float32
 
 	bodies bodies
 	// Seconds into a mend, negative when none is running
@@ -69,6 +77,7 @@ type Structure struct {
 type pose struct {
 	position mgl32.Vec3
 	rotation mgl32.Quat
+	velocity mgl32.Vec3
 	// False for a body that is static or unknown, whose mesh stays where it is
 	ok bool
 }
@@ -83,6 +92,7 @@ func Shatter(sc *scene.Scene, source *scene.Mesh) (*Structure, error) {
 		return nil, err
 	}
 	structure.bodies = newBodies()
+	structure.breakSpeed = sc.BreakSpeed
 	structure.bodies.addGround(source.ToWorld(mgl32.Vec3{0, float32(structure.groundY), 0})[1])
 	for _, id := range sortedIDs(structure.Pieces) {
 		piece := structure.Pieces[id]

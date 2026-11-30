@@ -59,7 +59,7 @@ func (structure *Structure) Cut(sc *scene.Scene, blade Blade) int {
 		if piece.detached {
 			for i, half := range halves {
 				push := normal.Mul(float32(2*i-1) * separationSpeed)
-				structure.bodies.addDynamic(half, velocity.Add(push), spin)
+				structure.launch(half, velocity.Add(push), spin)
 			}
 		}
 		cut++
@@ -159,7 +159,7 @@ func (structure *Structure) settle(push mgl32.Vec3) {
 			piece.detached = true
 			structure.Graph.RemovePiece(id)
 			structure.bodies.remove(id)
-			structure.bodies.addDynamic(piece, push, mgl32.Vec3{})
+			structure.launch(piece, push, mgl32.Vec3{})
 		}
 	}
 }
