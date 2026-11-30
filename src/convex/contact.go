@@ -101,3 +101,8 @@ func boundsOverlap(a, b *Polyhedron, gap float64) bool {
 	}
 	return true
 }
+
+// The area two convex counter-clockwise polygons share, 0 when they are apart
+func OverlapArea(a, b []mgl64.Vec2) float64 {
+	return polygonArea(clipPolygon(a, b))
+}

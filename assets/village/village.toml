@@ -1,0 +1,51 @@
+# Written by make_village.py: positions in Blender's z-up axes, as the
+# Blender add-on writes them. Three copies of one destructible house.
+
+[camera]
+name = "Camera"
+type = "persp"
+position = [3.0, -17.0, 5.5]
+front = [-0.12, 0.96, -0.25]
+up = [0.0, 0.0, 1.0]
+fov = 50.0
+
+[[mesh]]
+name = "Ground"
+position = [0.0, 0.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+obj = "Ground.obj"
+mtl = "Ground.mtl"
+castsShadow = false
+
+[[mesh]]
+name = "House1"
+position = [-6.5, 0.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+obj = "House.obj"
+mtl = "House.mtl"
+destructible = true
+
+[[mesh]]
+name = "House2"
+position = [0.0, 0.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+obj = "House.obj"
+mtl = "House.mtl"
+destructible = true
+
+[[mesh]]
+name = "House3"
+position = [6.5, 0.0, 0.0]
+rotation = [0.0, 0.0, 0.0]
+obj = "House.obj"
+mtl = "House.mtl"
+destructible = true
+
+[[light]]
+name = "Sun"
+type = "sun"
+position = [0.0, 0.0, 10.0]
+direction = [-0.45, 0.55, -0.70]
+color = [1.0, 0.96, 0.9]
+diffuse = 1.0
+intensity = 1.0

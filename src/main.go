@@ -8,8 +8,10 @@ import (
 	"time"
 
 	"github.com/Zephyr75/overdrive/core"
+	"github.com/Zephyr75/overdrive/gameobject"
 	"github.com/Zephyr75/overdrive/paths"
 	"github.com/Zephyr75/overdrive/physics"
+	"github.com/Zephyr75/overdrive/sandbox"
 	"github.com/Zephyr75/overdrive/scene"
 	"github.com/Zephyr75/overdrive/settings"
 	"github.com/Zephyr75/overdrive/utils"
@@ -24,6 +26,9 @@ func main() {
 	configName := flag.String("config", "vulkan.toml", "settings file: a bare name resolves under configs/, a path is used as given")
 	sceneName := flag.String("scene", "pinball/pinball.toml", "scene file, resolved under assets/")
 	shot := flag.String("screenshot", "", "write one PNG of the rendered frame to this path, then quit")
+	recordDir := flag.String("record", "", "write the first -frames frames as numbered PNGs into this directory, then quit")
+	recordFrames := flag.Int("frames", 300, "how many frames -record writes, at a simulated 60 per second")
+	demo := flag.Bool("demo", false, "in the destruction sandbox, play the scripted cuts and mend instead of reading keys")
 	flag.Parse()
 	// A bad settings file is the user's mistake, not a crash, so it gets a line
 	// on stderr rather than utils.HandleError's stack
@@ -34,9 +39,26 @@ func main() {
 
 	app := core.NewApp("Gutter", settings.Current.Window.Width, settings.Current.Window.Height, nil, nil)
 	app.ScreenshotFile = *shot
+	app.RecordDir, app.RecordFrames = *recordDir, *recordFrames
 
 	scene, err := scene.NewScene(paths.Asset(*sceneName), app.Backend)
 	utils.HandleError(err)
+
+	// A scene with destructible meshes is the destruction sandbox, anything else the pinball game
+	for _, mesh := range scene.Meshes {
+		if mesh.Destructible {
+			village := &sandbox.Village{}
+			if *demo {
+				village.Timeline = sandbox.DemoTimeline
+			}
+			game := gameobject.NewGame(&scene, nil, app.Window)
+			game.Add(village)
+			// A second of the village standing before anything can happen
+			app.StartDelay = 1
+			app.Run(&scene, sandboxHUD(village, *demo), nil, game)
+			return
+		}
+	}
 
 	app.Run(&scene, HUD, createWorld(&scene), nil)
 
