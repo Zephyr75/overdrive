@@ -92,7 +92,7 @@ As of 2026-11-30; `DESTRUCTION.md` walks through the code.
 | 6. Particles | **Not started.** |
 | 7. Fireball, telekinesis, gust | **Fireball done** (Voronoi fracture as plane cuts, radial throw). Telekinesis and gust not started. |
 | 8. Mend | **Done**, including rebuilding pieces that were cut or broken. |
-| Breaking on impact (added after the plan) | **Done.** Houses are modelled as few big pieces (27, not 99); a loose piece hitting something faster than its material's break speed shatters into Voronoi fragments from the estimated impact point. |
+| Breaking on impact (added after the plan) | **Done.** Houses are modelled as few big pieces (38 for a two-storey house, where the first version had 99 for one storey); a loose piece hitting something faster than its material's break speed shatters into Voronoi fragments from the estimated impact point. |
 
 ## Starting budgets
 

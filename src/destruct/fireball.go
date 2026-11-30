@@ -13,9 +13,9 @@ import (
 const (
 	// Speed a fragment at the blast's centre is thrown at, in metres per second,
 	// falling off to nothing at its edge
-	blastSpeed = 9
+	blastSpeed = 14
 	// Upward speed every fragment gets on top, so the blast lifts rather than skids
-	blastLift = 2.5
+	blastLift = 4
 	// Fragments a piece breaks into at most, near the centre
 	maxFragments = 7
 	// Pieces smaller than this, in cubic metres, are thrown whole rather than broken

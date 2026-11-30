@@ -28,8 +28,12 @@ const (
 	Mend
 )
 
-// Radius of a fireball's blast, in metres
-const fireballRadius = 2.2
+const (
+	// Radius of a fireball's blast, in metres: wide enough to throw a house's rubble around
+	fireballRadius = 3.5
+	// How far past the surface it hits a fireball bursts, in metres
+	fireballDepth = 1.0
+)
 
 // One spell, Seconds after the simulation starts when it is scripted
 type Event struct {
@@ -40,12 +44,14 @@ type Event struct {
 	Label    string
 }
 
-// Cuts down the three houses of the demo village, blows up the middle one and
-// mends them all, for recordings
+// Slices the tops off the two outer houses on slopes too steep to hold, so they
+// slide off and fall far enough to break, brings down the middle house, blows
+// its rubble apart and mends them all, for recordings
 var DemoTimeline = []Event{
-	{Seconds: 1.0, Spell: Blade, From: mgl32.Vec2{-0.95, 0.5}, To: mgl32.Vec2{0.95, -0.12}, Label: "blade: one stroke through three houses"},
-	{Seconds: 5.0, Spell: Blade, From: mgl32.Vec2{-0.9, -0.02}, To: mgl32.Vec2{-0.15, -0.02}, Label: "blade: across the left house"},
-	{Seconds: 8.5, Spell: Fireball, From: mgl32.Vec2{-0.12, -0.02}, Label: "fireball: the middle house"},
+	{Seconds: 1.0, Spell: Blade, From: mgl32.Vec2{0.18, 0.5}, To: mgl32.Vec2{0.62, -0.05}, Label: "blade: the right house's top"},
+	{Seconds: 2.5, Spell: Blade, From: mgl32.Vec2{-0.2, 0.5}, To: mgl32.Vec2{-0.64, -0.05}, Label: "blade: the left house's top"},
+	{Seconds: 5.0, Spell: Blade, From: mgl32.Vec2{-0.3, -0.02}, To: mgl32.Vec2{0.15, -0.02}, Label: "blade: the middle house's ground floor"},
+	{Seconds: 8.5, Spell: Fireball, From: mgl32.Vec2{-0.08, -0.1}, Label: "fireball: into the rubble"},
 	{Seconds: 12.5, Spell: Mend, Label: "mend"},
 }
 
@@ -151,7 +157,9 @@ func (village *Village) play(game *gameobject.Game, event Event) {
 			village.Status = event.Label + ": missed"
 			return
 		}
-		centre := cam.Pos.Add(dir.Mul(nearest))
+		// A metre past the surface it hits, so it bursts inside the target and
+		// throws it outwards rather than pushing into it from the front
+		centre := cam.Pos.Add(dir.Mul(nearest + fireballDepth))
 		hit := 0
 		for _, structure := range village.Structures {
 			hit += structure.Explode(game.Scene(), centre, fireballRadius)

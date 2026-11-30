@@ -126,14 +126,15 @@ So every fragment is convex and comes from the same clipper as a blade. The test
 **`Explode(centre, radius)`** handles every piece whose centroid is inside the radius:
 
 - **Seeds:** 2 to 7 of them, more the nearer the piece is to the blast, each pulled up to a quarter of the way toward the centre, so the side facing the blast breaks finest. The random generator is seeded by the piece id, so a blast breaks the same piece the same way on every run, and recordings are reproducible.
-- **Fragments** go through `replace`, then become dynamic at the piece's velocity plus `blastVelocity`: outwards at up to 9 m/s, falling to 0 at the radius, plus a 2.5 m/s lift and a per-fragment spin.
+- **Fragments** go through `replace`, then become dynamic at the piece's velocity plus `blastVelocity`: outwards at up to 14 m/s, falling to 0 at the radius, plus a 4 m/s lift and a per-fragment spin. The first values, 9 and 2.5, left a blast crumbling in place, because fragments born packed together absorb each other's push.
+- **Where it bursts:** the sandbox detonates the fireball 1 m past the surface its ray hits (`fireballDepth`), with a 3.5 m radius. A blast centred on the front face pushes half its fragments into the ground and the rubble behind; one inside the target throws it outwards.
 - **Small pieces:** anything under 2 litres is thrown whole rather than broken.
 
 `settle` then drops what the blast's holes left unsupported. The sandbox aims with `Structure.Raycast`: a ray against every piece's world-space hull, the nearest hit across all structures.
 
 ## 6. Breaking on impact (`destruct/impact.go`)
 
-Houses are modelled with as few pieces as convexity allows: a plain wall is one box, a wall with an opening the 3 or 4 boxes around it, the foundation and ceiling one slab each and the roof two prisms. That is 27 pieces a house. The detail comes at runtime: a loose piece that **runs into something faster than its material's break speed** shatters, from the point that hit.
+Houses are modelled with as few pieces as convexity allows: a plain wall is one box, a wall with an opening the 3 or 4 boxes around it, the foundation and each floor one slab and the roof two prisms. The village's houses have two storeys, 38 pieces each, so a cut through the upper one drops it far enough to break. The detail comes at runtime: a loose piece that **runs into something faster than its material's break speed** shatters, from the point that hit.
 
 **The break speed** is per material name, in m/s, in the scene file, so it belongs to the assets:
 
