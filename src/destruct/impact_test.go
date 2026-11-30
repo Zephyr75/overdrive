@@ -31,7 +31,7 @@ func TestImpactPoint(t *testing.T) {
 	}
 }
 
-// Lifts the left house's plain right wall above open ground beside the village
+// Lifts the left house's plain right wall, downstairs, above open ground beside the village
 // and lets it fall from height, returning the house and the wall's ancestor
 func dropWall(t *testing.T, height float32) (*scene.Scene, *Structure, int) {
 	t.Helper()
@@ -40,8 +40,8 @@ func dropWall(t *testing.T, height float32) (*scene.Scene, *Structure, int) {
 	var wall *Piece
 	for _, id := range sortedIDs(house.Pieces) {
 		lo, hi := house.Pieces[id].Shape.Bounds()
-		// The one plaster piece that is the whole right wall
-		if house.Pieces[id].Material.Name == "plaster" && lo[0] > 2.2 && hi[1]-lo[1] > 2 {
+		// The one plaster piece that is the whole right wall of the ground floor
+		if house.Pieces[id].Material.Name == "plaster" && lo[0] > 2.2 && lo[1] < 0.5 && hi[1]-lo[1] > 2 {
 			wall = house.Pieces[id]
 		}
 	}

@@ -95,35 +95,53 @@ def house():
     obj = Obj()
     W, D = 2.5, 2.0  # half width (x) and half depth (z)
     T = 0.2  # wall thickness
-    base, top = 0.2, 2.6  # walls stand on the foundation, ceiling sits on them
-    sill, head = 1.0, 1.8  # the bottom and top of the windows, and the top of the door
+    base = 0.2  # the foundation's top, where the ground floor starts
+    height = 2.4  # one storey's walls
+    slab = 0.15  # the floor between the storeys, and the ceiling under the roof
 
     # As few pieces as convexity allows: a plain wall is one box, an opening
     # takes the boxes around it, and impacts break pieces further at runtime
     obj.box((-W, 0, -D), (W, base, D), "stone")  # the foundation
 
-    def wall_x(z0, z1, x0, x1, bottom):
-        """A wall along x with an opening from x0 to x1, from bottom up to head."""
-        obj.box((-W, base, z0), (x0, top, z1), "plaster")
-        obj.box((x1, base, z0), (W, top, z1), "plaster")
-        obj.box((x0, head, z0), (x1, top, z1), "plaster")
-        if bottom > base:
-            obj.box((x0, base, z0), (x1, bottom, z1), "plaster")
+    def storey(floor, front, back, left):
+        """Four walls from floor up; front, back and left are "door", "window" or None,
+        and the right wall is always plain."""
+        top = floor + height
+        sill, head = floor + 0.8, floor + 1.6  # a window's bottom and top, a door's top
 
-    wall_x(D - T, D, -0.5, 0.5, base)  # front, a door
-    wall_x(-D, -D + T, -0.5, 0.5, sill)  # back, a window
-    # The side walls fit between the front and the back
-    z0, z1 = -D + T, D - T
-    x0, x1 = -W, -W + T  # left, a window
-    obj.box((x0, base, z0), (x1, top, -0.45), "plaster")
-    obj.box((x0, base, 0.45), (x1, top, z1), "plaster")
-    obj.box((x0, base, -0.45), (x1, sill, 0.45), "plaster")
-    obj.box((x0, head, -0.45), (x1, top, 0.45), "plaster")
-    obj.box((W - T, base, z0), (W, top, z1), "plaster")  # right, plain
+        def opening(kind, along, lo, hi):
+            """The boxes of one wall around an opening from lo to hi along its length."""
+            if kind is None:
+                along(lo=None, hi=None, bottom=floor, top=top)
+                return
+            along(lo=None, hi=lo, bottom=floor, top=top)
+            along(lo=hi, hi=None, bottom=floor, top=top)
+            along(lo=lo, hi=hi, bottom=head, top=top)
+            if kind == "window":
+                along(lo=lo, hi=hi, bottom=floor, top=sill)
 
-    # The ceiling rests on every wall, and the two halves of the roof on it
-    obj.box((-W, top, -D), (W, top + 0.15, D), "wood")
-    ceiling, ridge = top + 0.15, top + 1.6
+        # Front and back walls span the full width; the side walls fit between them
+        def front_wall(lo, hi, bottom, top):
+            obj.box((-W if lo is None else lo, bottom, D - T), (W if hi is None else hi, top, D), "plaster")
+
+        def back_wall(lo, hi, bottom, top):
+            obj.box((-W if lo is None else lo, bottom, -D), (W if hi is None else hi, top, -D + T), "plaster")
+
+        def left_wall(lo, hi, bottom, top):
+            obj.box((-W, bottom, -D + T if lo is None else lo), (-W + T, top, D - T if hi is None else hi), "plaster")
+
+        opening(front, front_wall, -0.5, 0.5)
+        opening(back, back_wall, -0.5, 0.5)
+        opening(left, left_wall, -0.45, 0.45)
+        obj.box((W - T, floor, -D + T), (W, top, D - T), "plaster")  # right, plain
+        return top
+
+    # Two storeys, each on a wooden slab over the walls below, and the roof on top
+    first = storey(base, "door", "window", "window")
+    obj.box((-W, first, -D), (W, first + slab, D), "wood")
+    second = storey(first + slab, "window", "window", None)
+    obj.box((-W, second, -D), (W, second + slab, D), "wood")
+    ceiling, ridge = second + slab, second + slab + 1.45
     obj.prism([(ceiling, D), (ceiling, 0.0), (ridge, 0.0)], -W, W, "roof")
     obj.prism([(ceiling, 0.0), (ceiling, -D), (ridge, 0.0)], -W, W, "roof")
 
@@ -151,8 +169,8 @@ SCENE = """# Written by make_village.py: positions in Blender's z-up axes, as th
 [camera]
 name = "Camera"
 type = "persp"
-position = [3.0, -17.0, 5.5]
-front = [-0.12, 0.96, -0.25]
+position = [3.0, -21.0, 7.5]
+front = [-0.12, 0.95, -0.29]
 up = [0.0, 0.0, 1.0]
 fov = 50.0
 

@@ -4,8 +4,8 @@
 [camera]
 name = "Camera"
 type = "persp"
-position = [3.0, -17.0, 5.5]
-front = [-0.12, 0.96, -0.25]
+position = [3.0, -21.0, 7.5]
+front = [-0.12, 0.95, -0.29]
 up = [0.0, 0.0, 1.0]
 fov = 50.0
 
