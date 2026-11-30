@@ -93,6 +93,8 @@ Each piece's **mesh** (`destruct/mesh.go`) has its vertices about the piece's ce
 - the inside material is continuous;
 - mend knows exactly where home is.
 
+A piece under 2 litres (`minShadowVolume`) casts no shadow, the agreed threshold, so falling chips do not spend the dynamic atlas's re-bake budget.
+
 Faces go in two groups, the artist's faces in the piece's material and the caps in its inside colour (`insideOf`: brick behind plaster, paler wood, lighter stone). That is a stand-in for the solid textures the plan calls for, which need a shader of their own.
 
 ## 4. The blade (`destruct/blade.go`)
@@ -147,7 +149,7 @@ At the end, the cut pieces are hidden and the originals shown again at home with
 The Jolt side has three parts:
 
 - **`build_jolt.sh`** fetches Jolt v5.7.0 and joltc at a pinned commit and builds both as **static** libraries into the git-ignored `src/jolt/lib/` (about 40 s). Static means the binary needs no rpath.
-- **`jolt/bridge.c`** is the plan's batched C layer: one call steps the world, and `od_poses` reads any number of poses in one crossing. Jolt has no scale, so the hull points are scaled into the world before they go in.
+- **`jolt/bridge.c`** is the plan's batched C layer: one call steps the world, and `od_poses` reads any number of poses in one crossing. `Structure.Update` reads every loose piece through it once a frame (`bodies.poses`). Jolt has no scale, so the hull points are scaled into the world before they go in.
 - **`jolt_test.go`** is the plan's milestone 1: 2,000 boxes fall and all settle in 240 steps, none through the ground. It logs **9.6 ms per step on this 4-core container**, against the plan's 4 ms budget. Timing is logged rather than asserted, as it depends on the machine; `go test -tags jolt -v ./jolt` prints it on yours.
 
 ## 8. What changed outside the new packages
@@ -179,7 +181,5 @@ go test -tags jolt -v ./jolt ./destruct       # the same on Jolt, plus the 2,000
 
 - **One draw and one `DrawUniforms` per piece per pass**, as before. 297 pieces is far from the 2 MiB arena, but the plan's 2,000-body cap is not: step 3 of the plan (batched draws) is still open.
 - **Hidden meshes are never destroyed.** Every cut adds meshes, and the old ones are only hidden. Fine for a demo session; the mesh handle reuse item in the plan is still open.
-- **`joltBodies.pose` makes one cgo call per piece per frame.** `jolt.Poses` already batches; `Structure.Update` should call it once for all pieces.
-- **Every piece casts a shadow.** The agreed size threshold for debris shadows is not in yet.
 - **Interaction is keys only.** The blade is a fixed stroke across the screen (B) and the fireball goes at the crosshair (F). Mouse-drawn strokes and the hotbar are step 5's remaining work.
 - **Gust and telekinesis are not written yet.**
