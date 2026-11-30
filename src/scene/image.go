@@ -28,7 +28,7 @@ type decodedTexture struct {
 // Decoding is CPU-bound and independent per file, and done one at a time it
 // was most of the startup: 16-bit PNGs take up to a second each. Capped at the
 // core count so a large scene does not hold every decoded image at once
-func decodeTextures(meshes []Mesh) map[string]*decodedTexture {
+func decodeTextures(meshes []*Mesh) map[string]*decodedTexture {
 	textures := map[string]*decodedTexture{}
 	alphaMaps := map[string]bool{}
 	for _, mesh := range meshes {

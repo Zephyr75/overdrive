@@ -30,3 +30,7 @@ src/breakout/
 # Binaries go build drops beside the source
 src/main
 src/breakout/breakout
+
+# Jolt and its C wrapper, fetched and built by src/build_jolt.sh
+src/jolt/third_party/
+src/jolt/lib/

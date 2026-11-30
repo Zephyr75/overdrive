@@ -26,7 +26,7 @@ A sandbox: a short village street, three to five houses with interiors, and five
 
 Each house is **one Blender object** whose pieces are its **loose parts**: a wall panel, a beam, a plank or a chair leg is its own disconnected cube (Shift+D in Edit Mode). That keeps both sides simple: one OBJ per house, and no per-piece objects to manage.
 
-- **Convex pieces are the modelling rule.** A wall with a window is four boxes around the hole, and a chair is a seat, a back and four legs.
+- **As few pieces as convexity allows.** A plain wall is one box, a wall with a window the four boxes around the hole, the roof two prisms, and a chair a seat, a back and four legs. The detail comes at runtime: a piece that hits something faster than its material's break speed (`[breakSpeed]` in the scene file, per material name) shatters from where it hit.
 - **The material name picks the cut face:** `wood`, `stone` or `plaster`, each with its own solid texture.
 - **The exporter changes by one thing:** a `destructible` custom property on the object, written into the TOML entry.
 - **The engine does the rest at load:**
@@ -77,6 +77,22 @@ From step 4 on, each step ends with a measurement on one stress scene: a blade t
 6. **Particles.** One GPU particle system for chips, dust and sparks, colliding with the ground mesh's height only.
 7. **Fireball, telekinesis, gust.**
 8. **Mend**, including recreating faded pieces.
+
+## Progress
+
+As of 2026-11-30; `DESTRUCTION.md` walks through the code.
+
+| Step | State |
+| --- | --- |
+| 1. Jolt in Go, proven on pinball | **Half done.** `build_jolt.sh`, the `jolt` package and its batched `bridge.c` work, behind `-tags jolt`. 2,000 boxes settle, at 9.6 ms a step on a 4-core cloud container. Pinball is **not** ported and the Verlet world is still there. |
+| 2. Plane clipper | **Done.** `convex/`: clip, caps, exact mass properties, hulls, with 15 unit tests. Solid materials are a flat inside colour per material name for now. |
+| 3. Draw batching and debris shadows | **Debris shadows done** (pieces under 2 litres cast none). Draw batching not started: still one draw per piece per pass. |
+| 4. Houses and support | **Done.** The exporter writes a `destructible` custom property as `destructible = true` (`xml_export.py`, **not yet tried in Blender**: there is none in the cloud container). The engine reads `destructible = true`, splits loose parts, hulls them, warns about non-convex parts and inward faces, links and anchors them. `assets/village/make_village.py` writes a test village in the agreed format. |
+| 5. Blade across houses | **Done** for keys and a scripted timeline (wedge test, cut across the whole width, support flood-fill, push along the stroke). The clip queue and mouse-drawn strokes in the hotbar are not done. |
+| 6. Particles | **Not started.** |
+| 7. Fireball, telekinesis, gust | **Fireball done** (Voronoi fracture as plane cuts, radial throw). Telekinesis and gust not started. |
+| 8. Mend | **Done**, including rebuilding pieces that were cut or broken. |
+| Breaking on impact (added after the plan) | **Done.** Houses are modelled as few big pieces (38 for a two-storey house, where the first version had 99 for one storey), in a test city of fourteen houses of two to five storeys; a loose piece hitting something faster than its material's break speed shatters into Voronoi fragments from the estimated impact point. |
 
 ## Starting budgets
 

@@ -72,3 +72,14 @@ func (camera CameraToml) toCamera() Camera {
 		Fov:   camera.Fov,
 	}
 }
+
+// The unit direction from the camera through a point of the screen, given in
+// normalised device coordinates (-1 to 1, y up) for a view of the given aspect
+func (camera *Camera) Ray(aspect float32, ndc mgl32.Vec2) mgl32.Vec3 {
+	front := camera.Front.Normalize()
+	right := front.Cross(camera.Up).Normalize()
+	up := right.Cross(front)
+	// The same vertical field of view FillFrameUniforms projects with
+	half := float32(math.Tan(float64(mgl32.DegToRad(camera.Fov)) / 2))
+	return front.Add(right.Mul(ndc[0] * half * aspect)).Add(up.Mul(ndc[1] * half)).Normalize()
+}

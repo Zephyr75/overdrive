@@ -29,6 +29,8 @@ type MeshToml struct {
 	CastsShadow *bool `toml:"castsShadow"`
 	// Same pointer trick, but the default is false
 	Movable *bool `toml:"movable"`
+	// Its loose parts become pieces that spells cut and knock down, default false
+	Destructible bool `toml:"destructible"`
 }
 
 type Mesh struct {
@@ -52,6 +54,8 @@ type Mesh struct {
 	// Whether this mesh belongs in the dynamic shadow atlas rather than the
 	// static one; Place also sets it
 	Movable bool
+	// Split into pieces at load by the destruct package, which hides this mesh
+	Destructible bool
 
 	// Position, Rotation and Scale as one matrix, local to world
 	model mgl32.Mat4
@@ -409,6 +413,7 @@ func (entry MeshToml) assemble(obj objData, byName map[string]Material) Mesh {
 		} else {
 			materials[i] = newMaterial()
 		}
+		materials[i].Name = name
 	}
 	scale := entry.Scale
 	if scale == (mgl32.Vec3{}) {
@@ -432,6 +437,8 @@ func (entry MeshToml) assemble(obj objData, byName map[string]Material) Mesh {
 		Scale:       mgl32.Vec3{scale[0], scale[2], scale[1]},
 		CastsShadow: entry.CastsShadow == nil || *entry.CastsShadow,
 		Movable:     entry.Movable != nil && *entry.Movable,
+		// Pieces are what is drawn: the whole mesh never is
+		Destructible: entry.Destructible,
 	}
 	mesh.fillVertices()
 	mesh.updateModel()
@@ -499,7 +506,12 @@ func (mesh *Mesh) fillVertices() {
 
 // Uploads the mesh's vertex buffer, one mesh handle per face group, and its material textures
 func (mesh *Mesh) setup(backend renderer.Backend, textures map[string]*decodedTexture) error {
+	mesh.uploadGeometry(backend)
+	return mesh.uploadTextures(backend, textures)
+}
 
+// Uploads the vertex buffer and one mesh handle per face group, leaving the materials alone
+func (mesh *Mesh) uploadGeometry(backend renderer.Backend) {
 	// Share one vertex buffer across the face groups, each group owning only its index list
 	mesh.vertexBuffer, _ = backend.CreateBuffer(renderer.BufferSpec{
 		Name: mesh.Name, Usage: renderer.BufferVertex, Location: renderer.LocationHost,
@@ -507,12 +519,19 @@ func (mesh *Mesh) setup(backend renderer.Backend, textures map[string]*decodedTe
 	})
 	mesh.meshesPerMaterial = make([]renderer.MeshHandle, len(mesh.indexGroups))
 	for i, face := range mesh.indexGroups {
+		// An empty group gets no mesh: with no indices CreateMesh draws every
+		// vertex in the buffer, so the group would repaint the whole mesh
+		if len(face) == 0 {
+			continue
+		}
 		mesh.meshesPerMaterial[i] = backend.CreateMesh(renderer.MeshSpec{
 			Name: mesh.Name, Vertices: mesh.vertexBuffer, Indices: face, Stride: meshStride,
 		})
 	}
+}
 
-	// Load the material textures recorded at parse time
+// Loads the material textures recorded at parse time
+func (mesh *Mesh) uploadTextures(backend renderer.Backend, textures map[string]*decodedTexture) error {
 	for i := range mesh.Materials {
 		mat := &mesh.Materials[i]
 		var err error
@@ -572,7 +591,7 @@ func (mesh *Mesh) draw(ctx *drawContext, uniforms *renderer.DrawUniforms) {
 	}
 	for i := range mesh.indexGroups {
 		mat := &mesh.Materials[i]
-		if !mat.opaquePart() {
+		if !mat.opaquePart() || len(mesh.indexGroups[i]) == 0 {
 			continue
 		}
 		// A group with translucent fragments needs the pipeline whose fragment

@@ -7,6 +7,8 @@ import (
 )
 
 type Material struct {
+	// The MTL's newmtl name, which the destruct package reads as wood, stone or plaster
+	Name string
 	// MTL d, multiplied into the alpha map: a fragment is opaque from
 	// OpaqueAlpha, blended below it and absent at 0
 	Alpha   float32
@@ -52,6 +54,14 @@ type Material struct {
 // Blender writes no Kd when a texture drives the base colour.
 func newMaterial() Material {
 	return Material{Diffuse: mgl32.Vec3{1, 1, 1}, Metallic: 0, Roughness: 1, Ao: 1, Alpha: 1}
+}
+
+// A plain material of the given colour, for meshes built in code
+func NewMaterial(diffuse mgl32.Vec3, roughness float32) Material {
+	mat := newMaterial()
+	mat.Diffuse = diffuse
+	mat.Roughness = roughness
+	return mat
 }
 
 // At or above this a fragment is opaque, below it blended: common.slang's
