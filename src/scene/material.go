@@ -54,6 +54,14 @@ func newMaterial() Material {
 	return Material{Diffuse: mgl32.Vec3{1, 1, 1}, Metallic: 0, Roughness: 1, Ao: 1, Alpha: 1}
 }
 
+// A plain material of the given colour, for meshes built in code
+func NewMaterial(diffuse mgl32.Vec3, roughness float32) Material {
+	mat := newMaterial()
+	mat.Diffuse = diffuse
+	mat.Roughness = roughness
+	return mat
+}
+
 // At or above this a fragment is opaque, below it blended: common.slang's
 // OPAQUE_ALPHA, just under 1 as filtering two opaque texels can land a hair below
 const OpaqueAlpha = 0.99

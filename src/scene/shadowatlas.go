@@ -489,7 +489,7 @@ func (scene *Scene) casterInRange(light *Light, mesh *Mesh, center mgl32.Vec3) b
 // Whether any movable caster is in range, which is what earns a dynamic tile
 func (scene *Scene) movableCasterInRange(light *Light) bool {
 	for i := range scene.Meshes {
-		mesh := &scene.Meshes[i]
+		mesh := scene.Meshes[i]
 		if mesh.Movable && mesh.CastsShadow && !mesh.hidden && scene.casterInRange(light, mesh, mesh.boundsCenter) {
 			return true
 		}
@@ -500,7 +500,7 @@ func (scene *Scene) movableCasterInRange(light *Light) bool {
 // Whether a caster that moved since the last update is in range
 func (scene *Scene) movedCasterInRange(light *Light) bool {
 	for _, i := range scene.movedMeshes {
-		mesh := &scene.Meshes[i]
+		mesh := scene.Meshes[i]
 		if !mesh.CastsShadow {
 			continue
 		}
@@ -793,7 +793,7 @@ func (scene *Scene) bakeLight(frame renderer.Frame, pass renderer.Pass, pipes Pi
 		// a face pointing at empty space costs six plane tests and nothing else
 		var ctx *drawContext
 		for meshIdx := range scene.Meshes {
-			mesh := &scene.Meshes[meshIdx]
+			mesh := scene.Meshes[meshIdx]
 			if !mesh.CastsShadow || mesh.hidden || mesh.Movable != movable {
 				continue
 			}

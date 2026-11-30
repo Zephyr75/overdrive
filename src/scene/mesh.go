@@ -499,7 +499,12 @@ func (mesh *Mesh) fillVertices() {
 
 // Uploads the mesh's vertex buffer, one mesh handle per face group, and its material textures
 func (mesh *Mesh) setup(backend renderer.Backend, textures map[string]*decodedTexture) error {
+	mesh.uploadGeometry(backend)
+	return mesh.uploadTextures(backend, textures)
+}
 
+// Uploads the vertex buffer and one mesh handle per face group, leaving the materials alone
+func (mesh *Mesh) uploadGeometry(backend renderer.Backend) {
 	// Share one vertex buffer across the face groups, each group owning only its index list
 	mesh.vertexBuffer, _ = backend.CreateBuffer(renderer.BufferSpec{
 		Name: mesh.Name, Usage: renderer.BufferVertex, Location: renderer.LocationHost,
@@ -511,8 +516,10 @@ func (mesh *Mesh) setup(backend renderer.Backend, textures map[string]*decodedTe
 			Name: mesh.Name, Vertices: mesh.vertexBuffer, Indices: face, Stride: meshStride,
 		})
 	}
+}
 
-	// Load the material textures recorded at parse time
+// Loads the material textures recorded at parse time
+func (mesh *Mesh) uploadTextures(backend renderer.Backend, textures map[string]*decodedTexture) error {
 	for i := range mesh.Materials {
 		mat := &mesh.Materials[i]
 		var err error

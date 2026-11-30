@@ -23,7 +23,9 @@ type SceneToml struct {
 }
 
 type Scene struct {
-	Meshes []Mesh
+	// Pointers, so a *Mesh a body or a script holds stays valid when AddMesh
+	// appends: a cut adds meshes while everything else keeps its own
+	Meshes []*Mesh
 	Lights []Light
 	Skybox Skybox
 	Cam    Camera
@@ -81,7 +83,7 @@ func NewScene(path string, backend renderer.Backend) (Scene, error) {
 // Returns a scene with nothing in it, for running the app with UI only
 func EmptyScene() Scene {
 	var scene Scene
-	scene.Meshes = make([]Mesh, 0)
+	scene.Meshes = make([]*Mesh, 0)
 	scene.Lights = make([]Light, 0)
 	scene.Skybox = Skybox{}
 	scene.Cam = Camera{}
@@ -105,11 +107,37 @@ func (scene *Scene) UpdateMeshes() {
 	}
 }
 
+// Adds a mesh built in code, a cut piece for instance, drawn from the next frame
+//
+// The caller fills Name, Vertices, NormalCoords, TextureCoords and Faces in the
+// OBJ's convention (1-based pos/tex/norm triples), Materials, and the transform.
+// Only the geometry is uploaded: a material's textures must be ones a loaded
+// mesh already uploaded, its handles and slots copied, or none at all. Every
+// atlas the mesh can reach re-bakes, as for a mesh that was just shown.
+func (scene *Scene) AddMesh(mesh *Mesh) *Mesh {
+	if mesh.Scale == (mgl32.Vec3{}) {
+		mesh.Scale = mgl32.Vec3{1, 1, 1}
+	}
+	if mesh.Rotation == (mgl32.Quat{}) {
+		mesh.Rotation = mgl32.QuatIdent()
+	}
+	mesh.fillVertices()
+	mesh.updateModel()
+	mesh.prevCenter = mesh.boundsCenter
+	mesh.uploadGeometry(scene.backend)
+	mesh.moved = true
+	if !mesh.Movable {
+		mesh.staticChanged = true
+	}
+	scene.Meshes = append(scene.Meshes, mesh)
+	return mesh
+}
+
 // Finds a mesh by name, returning nil when the scene has none
 func (scene *Scene) FindMesh(name string) *Mesh {
-	for i, mesh := range scene.Meshes {
+	for _, mesh := range scene.Meshes {
 		if mesh.Name == name {
-			return &scene.Meshes[i]
+			return mesh
 		}
 	}
 	return nil
@@ -144,16 +172,17 @@ func LoadScene(path string) (Scene, error) {
 
 	var scene Scene
 
-	scene.Meshes = make([]Mesh, len(file.Meshes))
+	scene.Meshes = make([]*Mesh, len(file.Meshes))
 	scene.Lights = make([]Light, len(file.Lights))
 
 	scene.Cam = file.Camera.toCamera()
 
 	for i, entry := range file.Meshes {
-		scene.Meshes[i], err = entry.toMesh(filepath.Dir(path))
+		mesh, err := entry.toMesh(filepath.Dir(path))
 		if err != nil {
 			return Scene{}, fmt.Errorf("mesh %s: %w", entry.Name, err)
 		}
+		scene.Meshes[i] = &mesh
 	}
 
 	for i, entry := range file.Lights {
@@ -273,7 +302,7 @@ func (scene *Scene) RenderTransparent(frame renderer.Frame, pass renderer.Pass, 
 	}
 	var draws []blended
 	for i := range scene.Meshes {
-		mesh := &scene.Meshes[i]
+		mesh := scene.Meshes[i]
 		if mesh.hidden {
 			continue
 		}
